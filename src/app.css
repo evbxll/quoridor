@@ -167,23 +167,20 @@ select {
   }
 }
 
-/* The game controls, right under the board: the View menu, the board size, New game and Copy link; Start with Step,
-   Undo and Retry; Speed with the auto-play countdown and Cancel; then the auto-play choices. Every control is always
-   there, greyed out when it cannot be used, so nothing appears or moves when the seats or the game change. In a narrow
-   card Start takes a line of its own; in a wider one it shares its line with Step, Undo and Retry. */
+/* The game controls, first in the column beside the board (right under the board on a narrow window): the View menu,
+   the board size, New game and Copy game link; Start with Step, Undo and Retry; Speed; then the auto-play choices with
+   the countdown and Cancel. Every control is always there, greyed out when it cannot be used, so nothing appears or
+   moves when the seats or the game change. In a narrow card Start takes a line of its own; in a wider one it shares its
+   line with Step, Undo and Retry. */
 .game { container-type: inline-size; display: flex; flex-direction: column; gap: 8px; }
 .game .row { min-height: 36px; }
 .play-row { display: flex; flex-direction: column; gap: 8px; }
 /* Start, Pause and Resume is the main control of a bot game: large, on one line, at one size whatever it says, so nothing beside or below it moves. */
 .run { width: 100%; height: 3.25rem; padding: 0 14px; font-size: 1.125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* One column: by the card's width. Two columns: only on a window wide and tall enough that the board's column always
-   has that width, so the reserved height (--chrome) knows which of the two the controls are. */
-@media (max-width: 899px), (min-width: 60em) and (min-height: 42em) {
-  @container (min-width: 27.5rem) {
-    .play-row { flex-direction: row; align-items: center; }
-    .run { flex: 1 1 auto; width: auto; height: 2.75rem; }
-    .step-row { flex: none; flex-wrap: nowrap; }
-  }
+@container (min-width: 27.5rem) {
+  .play-row { flex-direction: row; align-items: center; }
+  .run { flex: 1 1 auto; width: auto; height: 2.75rem; }
+  .step-row { flex: none; flex-wrap: nowrap; }
 }
 .game label.check:has(input:disabled) { color: var(--muted); }
 /* Speed: one segmented control, a radio group (the arrow keys move the choice); the chosen speed is filled. */
@@ -219,27 +216,27 @@ select {
 .more > .games { flex: 3 1 794px; min-width: 0; }
 .more > .about { flex: 2 1 400px; min-width: 0; }
 
-/* A wide window: the board and its controls on the left, the players and moves beside them, the games and notes under both.
-   The left column is as wide as the board, which is sized from the window's height and leaves at least 360px beside it. */
+/* A wide window: the board on the left; the controls, the players and the moves beside it, the moves filling the column
+   down to the board's foot; the games and notes under both. The left column is as wide as the board, which is sized from
+   the window's height and leaves at least 360px beside it. */
 @media (min-width: 900px) {
   .layout {
-    /* Everything in the window but the board: the header above the column, the status line, the controls (Start on a
-       line of its own here) and a margin. Measured at 16px and 24px text: paddings and gaps stay, the rest grows with the text. */
-    --chrome: calc(120px + 16.375rem);
+    /* Everything in the window but the board: the header above the column, the status line and a margin. Paddings and
+       gaps stay, the status line grows with the text. */
+    --chrome: calc(96px + 3rem);
     --board-w: calc(100vw - 48px - 28px - 360px - 64px - 20px); /* page padding, gap, the side column's least width, the eval bar, a scroll bar */
     gap: 24px; padding: 8px 24px 32px;
   }
-  .arena { grid-template-columns: calc(min(var(--board-h), var(--board-w), 800px) + 64px) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .arena { grid-template-columns: calc(min(var(--board-h), var(--board-w), 800px) + 64px) minmax(0, 1fr); gap: 28px; }
+  .play { align-self: start; }
+  .review { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 240px; }
+  .review .moves-box { flex: 1 1 0; height: auto; min-height: 120px; }
 }
 /* ... and tall enough: the left column stays in view while the column beside it scrolls, until the games below take the
    page. It is never taller than the window (the board is sized from the window's height), so nothing in it is out of
    reach. A short window (under 37em, 592px at 16px text) just scrolls. */
 @media (min-width: 900px) and (min-height: 37em) {
   .play { position: sticky; top: 8px; }
-}
-/* A large window: Start, Step, Undo and Retry share one line, so less height is reserved. */
-@media (min-width: 900px) and (min-width: 60em) and (min-height: 42em) {
-  .layout { --chrome: calc(204px + 7.875rem); }
 }
 
 /* Eval bar: player 1's share rises from the bottom (player 1's side of the board) in a
@@ -303,7 +300,8 @@ select {
 .seat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .seat-head label { font-weight: 650; font-size: 0.875rem; }
 .seat-body select { width: 100%; }
-.seat-note { margin: 0; min-height: 1.45em; color: var(--muted); font-size: 0.875rem; }
+.seat-note { margin: 0; color: var(--muted); font-size: 0.875rem; }
+.seat-note:empty { display: none; }
 .seat.thinking .seat-note { color: var(--text); font-weight: 600; }
 /* A network bot's settings: the Network select, shown only when more than one network is published. */
 .bot-settings { display: flex; flex-direction: column; gap: 6px; }

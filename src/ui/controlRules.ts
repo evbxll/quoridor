@@ -48,7 +48,7 @@ export interface Controls {
   readonly retry: Usable;
   /** The auto-play box. */
   readonly autoPlay: Usable;
-  /** Swap sides each game and Varied openings. */
+  /** Alternate sides and Varied openings. */
   readonly autoOptions: Usable;
   /** Cancel the next game of auto-play. */
   readonly cancel: Usable;

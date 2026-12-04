@@ -15,15 +15,15 @@ describe("page order", () => {
     for (const id of ["new", "toggle", "step", "speed", "undo", "retry"]) expect(at(`id="${id}"`), id).toBeLessThan(players);
   });
 
-  it("puts the game controls right under the board, in the board's own column, before the column beside it", () => {
+  it("puts the game controls first in the column beside the board, after the board and its status line", () => {
     const play = at('class="play"');
     const stage = at('class="stage"');
-    const game = at('class="card game"');
     const side = at('class="side"');
+    const game = at('class="card game"');
     expect(play).toBeLessThan(stage);
-    expect(stage).toBeLessThan(game);
-    expect(game).toBeLessThan(side);
-    expect(html.slice(stage, game)).not.toContain('class="card');
+    expect(stage).toBeLessThan(side);
+    expect(side).toBeLessThan(game);
+    expect(html.slice(side, game)).not.toContain('class="card');
   });
 
   it("puts both view choices in the View menu, the first of the game controls after the board", () => {

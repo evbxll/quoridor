@@ -60,18 +60,21 @@
             </div>
             <p id="status" class="status" role="status" tabindex="-1"></p>
           </section>
+        </div>
 
+        <!-- Beside the board on a wide window, under it on a narrow one: the game controls, the players, then the moves. -->
+        <div class="side">
           <!-- Every control is always here; one that cannot be used now is greyed out. Each has a blurb (data-help) that says what it does, and why not when it is greyed out. -->
           <section class="card game" aria-label="Game controls">
             <div class="row" role="group" aria-label="New game">
               <details id="view" class="view">
-                <summary data-help="Choose what is shown beside and under the board.">View</summary>
+                <summary data-help="Show or hide the evaluation bar and the best moves.">View</summary>
                 <div id="view-pop" class="view-pop" role="group" aria-label="View options">
                   <label class="check" data-help="The network's chance for each side to win, in the bar beside the board."><input id="show-eval" type="checkbox" checked /> Evaluation bar</label>
                   <label class="check" data-help="The network's top moves for the position shown, under the move list."><input id="analysis-toggle" type="checkbox" /> Best moves, under the move list</label>
                 </div>
               </details>
-              <label class="inline" data-help="The board for the next game; it starts when you press New game.">Board
+              <label class="inline" data-help="Board size for the next game. Press New game to start it.">Board
                 <select id="size">
                   <option value="5">5 × 5</option>
                   <option value="7">7 × 7</option>
@@ -80,20 +83,20 @@
                   <option value="13">13 × 13</option>
                 </select>
               </label>
-              <button id="new" type="button" data-help="Start a new game on the chosen board, with the players as they are.">New game</button>
+              <button id="new" type="button" data-help="Starts a new game on the chosen board, with the same players.">New game</button>
               <button id="copy" type="button" data-help="Copies a link holding this board, the moves so far and both players. Opening it resumes from this position.">Copy game link</button>
             </div>
             <div class="play-row">
-              <button id="toggle" class="primary run" type="button" data-help="Lets two bots play on by themselves, or pauses them.">Start</button>
+              <button id="toggle" class="primary run" type="button" data-help="Starts two bots playing against each other, or pauses them.">Start</button>
               <div class="row step-row">
-                <button id="step" type="button" data-help="Plays one move of two paused bots.">Step</button>
-                <button id="undo" type="button" data-help="Takes back your last move, and the bot's reply.">Undo</button>
+                <button id="step" type="button" data-help="Plays a single move while two bots are paused.">Step</button>
+                <button id="undo" type="button" data-help="Takes back your last move and the bot's reply.">Undo</button>
                 <button id="retry" type="button" data-help="Asks the bot for its move again.">Retry</button>
               </div>
             </div>
             <div class="row speed-row">
               <span id="speed-label">Speed</span>
-              <div id="speed" class="segmented" role="radiogroup" aria-labelledby="speed-label" data-help="The pause between two bots' moves; Instant plays them as fast as they come.">
+              <div id="speed" class="segmented" role="radiogroup" aria-labelledby="speed-label" data-help="How fast two bots play. Slow, Normal and Fast wait between moves so you can follow the game; Instant plays each move as soon as it is found.">
                 <label><input type="radio" name="speed" value="slow" />Slow</label>
                 <label><input type="radio" name="speed" value="normal" checked />Normal</label>
                 <label><input type="radio" name="speed" value="fast" />Fast</label>
@@ -102,16 +105,13 @@
             </div>
             <div id="auto" class="row auto" role="group" aria-label="Automatic games">
               <label class="check" data-help="Starts the next game by itself when one ends, up to 100 games: handy for watching bots play many games."><input id="auto-on" type="checkbox" checked /> Auto-play</label>
-              <label class="check" data-help="Players change sides every game. Player 1 moves first, which is an advantage, so swapping makes a series fair."><input id="auto-swap" type="checkbox" checked /> Swap sides</label>
+              <label class="check" data-help="The players change sides after every game. Player 1 moves first, which is an advantage, so alternating keeps a series fair."><input id="auto-swap" type="checkbox" checked /> Alternate sides</label>
               <label class="check" data-help="Each game starts with 4 random pawn moves, so two bots don't replay the same game every time."><input id="auto-opening" type="checkbox" checked /> Varied openings</label>
               <span id="auto-line" class="auto-line"></span>
               <button id="auto-cancel" type="button" aria-describedby="auto-line" data-help="Stops auto-play before the next game starts.">Cancel</button>
             </div>
           </section>
-        </div>
 
-        <!-- Beside the board on a wide window, under it on a narrow one: the players, then the moves. -->
-        <div class="side">
           <section class="card players" aria-label="Players">
             <div id="seat-p1" class="seat">
               <span class="disc p1" aria-hidden="true">1</span>
@@ -125,7 +125,7 @@
                 <p id="note-p1" class="seat-note"></p>
               </div>
             </div>
-            <button id="swap" class="swap quiet" type="button" data-help="Swaps the two players' seats, keeping the game."><span aria-hidden="true">&#8645;</span> Swap sides</button>
+            <button id="swap" class="swap quiet" type="button" data-help="Swaps which side each player plays, keeping the game as it is."><span aria-hidden="true">&#8645;</span> Swap sides</button>
             <div id="seat-p2" class="seat">
               <span class="disc p2" aria-hidden="true">2</span>
               <div class="seat-body">
