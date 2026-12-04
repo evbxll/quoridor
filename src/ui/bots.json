@@ -5,30 +5,8 @@
     { "id": "strong", "label": "Strong", "engine": "network", "simulations": 32, "vary": false },
     { "id": "max", "label": "Max", "engine": "network", "simulations": 200, "vary": false }
   ],
-  "steps": {
-    "network": [1, 8, 16, 32, 64, 100, 200, 400, 800],
-    "heuristic": [1, 5, 25, 50, 100, 200, 400, 800, 1600]
-  },
   "caps": {
     "network": { "default": 800, "bySize": { "11": 400, "13": 400 } },
     "heuristic": { "default": 1600, "bySize": {} }
-  },
-  "times": {
-    "device": "a fast desktop",
-    "network": {
-      "architecture": "conv-128x8",
-      "bySize": {
-        "5": [[32, 50], [200, 185], [400, 417], [800, 508]],
-        "7": [[32, 98], [200, 425]],
-        "9": [[32, 155], [200, 635], [400, 2377], [800, 3865]],
-        "11": [[32, 200], [200, 848]]
-      },
-      "estimatedBySize": {
-        "13": [[32, 260], [200, 1130]]
-      }
-    },
-    "heuristic": {
-      "msAt100": { "5": 1, "7": 2, "9": 14, "11": 24, "13": 52 }
-    }
   }
 }

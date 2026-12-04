@@ -639,23 +639,6 @@ describe("GameController with custom bots", () => {
     expect(engine.cancels).toBe(1);
   });
 
-  it("times each bot's latest move with the page's clock, per side, and clears it with a new game", async () => {
-    let now = 1000;
-    const engine = new FakeEngine();
-    const controller = new GameController(engine, () => {}, () => 0, () => now);
-    controller.setNetworkReady(true);
-    controller.newGame(5, { p1: HUMAN, p2: STRONG });
-    expect(controller.moveTime("p2")).toBeNull();
-    controller.playHuman(parseMove(controller.state, "c2"));
-    now += 1400;
-    engine.answer("c4");
-    await settle();
-    expect(controller.moveTime("p2")).toEqual({ ms: 1400, bot: STRONG, size: 5 });
-    expect(controller.moveTime("p1")).toBeNull();
-    controller.newGame(5, { p1: HUMAN, p2: STRONG });
-    expect(controller.moveTime("p2")).toBeNull();
-  });
-
   it("keeps the link format: the hash holds the game and no seat settings", async () => {
     const { engine, controller, play } = setup(5, { p1: HUMAN, p2: custom(64, true) });
     play("c2");

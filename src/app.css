@@ -305,24 +305,14 @@ select {
 .seat-body select { width: 100%; }
 .seat-note { margin: 0; min-height: 1.45em; color: var(--muted); font-size: 0.875rem; }
 .seat.thinking .seat-note { color: var(--text); font-weight: 600; }
-/* A bot's settings, all in view: the simulations with their value and the time a move on one line, the slider under it,
-   then Vary moves with the time on this device beside it. Each keeps its line, so dragging the slider moves nothing. */
+/* A network bot's settings: the Network select, shown only when more than one network is published. */
 .bot-settings { display: flex; flex-direction: column; gap: 6px; }
 .seat-body select.player { font-weight: 600; }
 .field { display: flex; flex-direction: column; gap: 2px; font-size: 0.875rem; color: var(--muted); }
 .field select { color: var(--text); font-size: 0.875rem; width: 100%; }
-.sims-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 0.875rem; }
-.sims-label { flex: 1 1 auto; }
-.sims-row output { order: 1; flex: none; color: var(--text); font-size: 0.9375rem; font-weight: 650; font-variant-numeric: tabular-nums; }
-.sims-row .estimate { order: 2; flex: none; white-space: nowrap; }
-.sims-row input[type="range"] { order: 3; flex: 0 0 100%; min-width: 0; height: 24px; margin: 0; accent-color: var(--accent); }
 .check { display: flex; align-items: center; gap: 6px; min-height: 28px; font-size: 0.875rem; }
 .check input { width: 18px; height: 18px; margin: 0; }
-/* One line whatever the time says, so a seat's first move does not push the cards below it down. */
-.vary-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.vary-row .measured { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seat-hint { margin: 0; color: var(--muted); font-size: 0.875rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
-.seat-hint.strength { min-height: 1.35em; }
 /* The Model select appears only when more than one model is published; its notes take the room they need, and the Players card grows to hold them. */
 .model-box { display: flex; flex-direction: column; gap: 4px; }
 /* The text keeps the height of its longest wording (four lines of the narrow card) and the progress bar and Retry keep their line when hidden, so nothing below moves while a model loads. */

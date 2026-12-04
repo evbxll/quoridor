@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type Bot, botLabel, botOf, PRESETS, withModel } from "../../src/ui/bots";
 import { HUMAN } from "../../src/ui/controller";
-import { choiceOf, CUSTOM, ENGINE_GROUPS, playerAfterChoice, seatAfterChoice, type SeatState } from "../../src/ui/seatChoice";
+import { choiceOf, ENGINE_GROUPS, playerAfterChoice, seatAfterChoice, type SeatState } from "../../src/ui/seatChoice";
 
 const GALLERY_MODEL = "s9-fpu-basic-g112";
 
@@ -13,15 +13,11 @@ describe("the seat select's entries", () => {
     ]);
   });
 
-  it("name a Custom entry for each engine, to show a bot no preset matches", () => {
-    expect(ENGINE_GROUPS.map((group) => CUSTOM[group.engine])).toEqual(["custom-heuristic", "custom-network"]);
-  });
-
-  it("show Human, the preset, or the Custom entry of the bot's own engine", () => {
+  it("show Human, the preset, or for other settings the nearest preset of the bot's own engine", () => {
     expect(choiceOf(HUMAN)).toBe(HUMAN);
     for (const preset of PRESETS) expect(choiceOf(botOf(preset.id))).toBe(preset.id);
-    expect(choiceOf({ ...botOf("normal"), simulations: 400 })).toBe("custom-heuristic");
-    expect(choiceOf({ ...botOf("strong"), vary: true })).toBe("custom-network");
+    expect(choiceOf({ ...botOf("normal"), simulations: 400 })).toBe("normal");
+    expect(choiceOf({ ...botOf("strong"), vary: true })).toBe("strong");
   });
 
   it("show a network preset with a gallery model as that preset: the model is not part of the level", () => {
@@ -57,9 +53,9 @@ describe("choosing an entry", () => {
     expect(playerAfterChoice(HUMAN, "max")).toEqual(botOf("max"));
   });
 
-  it("changes nothing for a Custom entry, which only names the current settings", () => {
-    expect(playerAfterChoice(botOf("strong"), "custom-network")).toBeNull();
-    expect(playerAfterChoice(HUMAN, "custom-heuristic")).toBeNull();
+  it("changes nothing for an entry that is no choice", () => {
+    expect(playerAfterChoice(botOf("strong"), "other")).toBeNull();
+    expect(playerAfterChoice(HUMAN, "other")).toBeNull();
   });
 });
 
@@ -76,8 +72,8 @@ describe("a seat's state after a choice", () => {
     expect(seatAfterChoice(person, "max")!.model).toBeUndefined();
   });
 
-  it("keeps it from one network level to another, and changes nothing for Custom", () => {
+  it("keeps it from one network level to another, and changes nothing for an entry that is no choice", () => {
     expect(seatAfterChoice(max, "strong")).toEqual({ human: false, bot: botOf("strong"), model: GALLERY_MODEL });
-    expect(seatAfterChoice(max, "custom-network")).toBeNull();
+    expect(seatAfterChoice(max, "other")).toBeNull();
   });
 });

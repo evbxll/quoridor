@@ -1,4 +1,4 @@
-import { type Bot, botOf, fitTo } from "./bots";
+import { botOf, snapToPreset, withModel } from "./bots";
 import { HUMAN, isOfferedSize, type Player, type Players, type Side } from "./controller";
 
 const SIDES = ["p1", "p2"] as const;
@@ -6,7 +6,7 @@ const SIDES = ["p1", "p2"] as const;
 const PERSON = "p";
 const ENGINE_CODES = { heuristic: "h", network: "n" } as const;
 /** A bot's seat: engine, simulations, "v" if its moves vary, then "~" and a gallery model's id (the ids `index.json` allows). */
-const BOT_CODE = /^([hn])([0-9]{1,6})(v?)(?:~([A-Za-z0-9._-]{1,80}))?$/;
+const BOT_CODE = /^([hn])([0-9]{1,6})v?(?:~([A-Za-z0-9._-]{1,80}))?$/;
 
 /**
  * A seat as the address writes it: "p" for a person; a bot as its engine ("h" heuristic, "n" neural network), its
@@ -18,19 +18,20 @@ export function seatCode(player: Player): string {
 }
 
 /**
- * Reads a seat code, or null if it is not one. A bot's simulations move to the nearest step offered on a board of
- * `size`, so an address never asks for more than the cap. A heuristic bot with a model is not a seat. Whether the
- * gallery has the model is for the page to check, once it knows the gallery.
+ * Reads a seat code, or null if it is not one. A bot is read as the nearest preset of its engine (`snapToPreset`):
+ * links written before the seats held presets only may name other settings ("h37" is Normal), and its "v" is the
+ * preset's own. A heuristic bot with a model is not a seat. Whether the gallery has the model is for the page to
+ * check, once it knows the gallery.
  */
-export function parseSeat(code: string, size: number): Player | null {
+export function parseSeat(code: string): Player | null {
   if (code === PERSON) return HUMAN;
   const found = BOT_CODE.exec(code);
   if (found === null) return null;
-  const [, letter, simulations, vary, model] = found;
+  const [, letter, simulations, model] = found;
   const engine = letter === ENGINE_CODES.network ? "network" : "heuristic";
   if (engine === "heuristic" && model !== undefined) return null;
-  const bot: Bot = fitTo({ engine, simulations: Number(simulations), vary: vary === "v" }, size);
-  return model === undefined ? bot : { ...bot, model };
+  const { id } = snapToPreset({ engine, simulations: Number(simulations), vary: false });
+  return withModel(botOf(id), model);
 }
 
 /** The page's address: the game's (`#n=9&m=e2.e8`) with both seats after the board size, `#n=9&p1=p&p2=n32&m=e2.e8`. */
@@ -45,15 +46,15 @@ export interface LinkSeats {
   readonly unreadable: readonly Side[];
 }
 
-/** The seats in an address for a board of `size`, or null for an address that names none (an older link, or one opened from the Games card). */
-export function seatsOf(hash: string, size: number): LinkSeats | null {
+/** The seats in an address, or null for an address that names none (an older link, or one opened from the Games card). */
+export function seatsOf(hash: string): LinkSeats | null {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
   if (!params.has("p1") && !params.has("p2")) return null;
   const seats: Partial<Record<Side, Player>> = {};
   const unreadable: Side[] = [];
   for (const side of SIDES) {
     const codes = params.getAll(side);
-    const player = codes.length === 1 ? parseSeat(codes[0]!, size) : null;
+    const player = codes.length === 1 ? parseSeat(codes[0]!) : null;
     if (player === null) unreadable.push(side);
     else seats[side] = player;
   }
@@ -78,7 +79,7 @@ export function readSetup(text: string | null, fallback: Players): Setup | null 
   const sizeText = new URLSearchParams(text).get("n") ?? "";
   const size = /^[0-9]{1,2}$/.test(sizeText) ? Number(sizeText) : 0;
   if (!isOfferedSize(size)) return null;
-  const linked = seatsOf(text, size);
+  const linked = seatsOf(text);
   if (linked === null) return null;
   return { size, players: { p1: linked.seats.p1 ?? fallback.p1, p2: linked.seats.p2 ?? fallback.p2 } };
 }

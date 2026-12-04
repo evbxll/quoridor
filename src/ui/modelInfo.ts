@@ -1,6 +1,5 @@
 import { type ModelCard, supportsSize } from "../model/card";
 import type { ModelState } from "../model/manager";
-import { type Bot, presetOf } from "./bots";
 
 /** The value of the Network select's first option: the main model, whichever the index names for the board. */
 export const MAIN_MODEL = "";
@@ -46,8 +45,6 @@ export function choosableModels(mainId: string | null, gallery: readonly string[
   return extras.filter((id) => headOf(id) === null || (headOf(id) !== mainHead && newest.get(headOf(id)) === id));
 }
 
-const eloText = (elo: number): string => `${elo < 0 ? "-" : "+"}${Math.abs(Math.round(elo))}`;
-
 /**
  * A model in words from its card: its architecture, "Convolutional" or "Fully connected". The gallery holds one model
  * per architecture, the latest, so the architecture names it. Before its card is read, "Another network": an id is never shown.
@@ -56,9 +53,6 @@ export function modelTitle(card: ModelCard | null): string {
   if (card === null) return "Another network";
   return card.network.head === "fc" ? "Fully connected" : "Convolutional";
 }
-
-/** The card's rating at a board size, if it has one. */
-const ratingAt = (card: ModelCard, size: number) => card.strength.find((entry) => entry.size === size) ?? null;
 
 /** Why the model cannot be picked for this size, or null if it can. A model whose card is not read yet cannot be told to play the size, so it waits ("loading"). */
 export function disabledReason(card: ModelCard | null, size: number): string | null {
@@ -83,26 +77,6 @@ export function buildModelOptions(input: OptionInput): ModelOption[] {
     options.push({ value: id, label: reason === null ? modelTitle(card) : `${modelTitle(card)} (${reason})`, disabled: reason !== null });
   }
   return options;
-}
-
-/** Elo figures are shown to the nearest this many: the ratings behind them are good to about ±40. */
-const ELO_ROUNDING = 50;
-
-/**
- * A network bot's strength for a casual player, in one short line, or "" when there is none to give.
- *
- * It comes from the model's card: its figure against Normal at the board size (or at the size it was rated on,
- * which is then named), rounded to 50. Only the presets it holds for get a line: Strong ("≈ +750 Elo vs Normal") and Max
- * ("≈ +750 Elo or more", as it searches far more than was rated). A network bot with Vary moves or other Custom settings
- * plays otherwise than rated, and a heuristic bot is not rated, so they get none.
- */
-export function seatStrength(bot: Bot, card: ModelCard | null, size: number): string {
-  const preset = presetOf(bot)?.id;
-  const entry = card === null ? null : (ratingAt(card, size) ?? card.strength[0] ?? null);
-  if (entry === null || (preset !== "strong" && preset !== "max")) return "";
-  const elo = Math.round(entry.eloVsNormal / ELO_ROUNDING) * ELO_ROUNDING;
-  const where = entry.size === size ? "" : ` (measured on ${entry.size} × ${entry.size})`;
-  return `≈ ${eloText(elo)} Elo${preset === "max" ? " or more" : ""} vs Normal${where}`;
 }
 
 /** The board sizes a model plays, in words: "Trained on 9 × 9; also plays 5 × 5, 7 × 7, 11 × 11 and 13 × 13." */

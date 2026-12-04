@@ -1,5 +1,71 @@
-import { describe, expect, it } from "vitest";
-import { placeTip, TipState } from "../../src/ui/tooltip";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HOVER_DELAY_MS, HOVER_NEXT_DELAY_MS, HoverIntent, LEAVE_DELAY_MS, placeTip, TipState } from "../../src/ui/tooltip";
+
+describe("when the pointer opens a blurb", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const setup = () => {
+    const state = new TipState();
+    const changed = vi.fn();
+    return { state, changed, hover: new HoverIntent(state, changed) };
+  };
+
+  it("opens only after the pointer has rested on the trigger, so passing over flashes nothing", () => {
+    const { state, changed, hover } = setup();
+    expect(HOVER_DELAY_MS).toBe(400);
+    hover.enter("a");
+    vi.advanceTimersByTime(HOVER_DELAY_MS - 1);
+    expect(state.open).toBeNull();
+    vi.advanceTimersByTime(1);
+    expect(state.open).toBe("a");
+    expect(changed).toHaveBeenCalledTimes(1);
+    // Passing over b and on before the rest is up opens nothing.
+    hover.leave("a");
+    vi.advanceTimersByTime(LEAVE_DELAY_MS);
+    hover.enter("b");
+    vi.advanceTimersByTime(200);
+    hover.leave("b");
+    vi.advanceTimersByTime(HOVER_DELAY_MS);
+    expect(state.open).toBeNull();
+  });
+
+  it("moves to the next trigger after the shorter delay while a blurb is open, without closing in between", () => {
+    const { state, hover } = setup();
+    hover.enter("a");
+    vi.advanceTimersByTime(HOVER_DELAY_MS);
+    hover.leave("a");
+    hover.enter("b");
+    vi.advanceTimersByTime(HOVER_NEXT_DELAY_MS - 1);
+    expect(state.open).toBe("a");
+    vi.advanceTimersByTime(1);
+    expect(state.open).toBe("b");
+  });
+
+  it("closes a moment after the pointer leaves, and stays while focus holds it", () => {
+    const { state, hover } = setup();
+    hover.enter("a");
+    vi.advanceTimersByTime(HOVER_DELAY_MS);
+    hover.leave("a");
+    vi.advanceTimersByTime(LEAVE_DELAY_MS - 1);
+    expect(state.open).toBe("a");
+    vi.advanceTimersByTime(1);
+    expect(state.open).toBeNull();
+    state.add("a", "focus");
+    hover.enter("a");
+    vi.advanceTimersByTime(HOVER_NEXT_DELAY_MS);
+    hover.leave("a");
+    vi.advanceTimersByTime(LEAVE_DELAY_MS);
+    expect(state.open).toBe("a");
+  });
+
+  it("drops a pending open on cancel (Escape)", () => {
+    const { state, hover } = setup();
+    hover.enter("a");
+    hover.cancel();
+    vi.advanceTimersByTime(HOVER_DELAY_MS);
+    expect(state.open).toBeNull();
+  });
+});
 
 describe("which blurb is open", () => {
   it("opens on hover and closes when the pointer leaves", () => {

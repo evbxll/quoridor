@@ -1,4 +1,3 @@
-import type { ModelCard } from "../model/card";
 import data from "./bots.json";
 
 /** The evaluators a bot can search with. */
@@ -24,34 +23,16 @@ export interface Preset extends Bot {
   readonly label: string;
 }
 
-/** Measured per move: simulations, median ms. */
-type Points = readonly (readonly [number, number])[];
 type PerEngine<T> = Readonly<Record<EngineKind, T>>;
 
 interface BotsData {
   readonly presets: readonly Preset[];
-  readonly steps: PerEngine<readonly number[]>;
   readonly caps: PerEngine<{ readonly default: number; readonly bySize: Readonly<Record<string, number>> }>;
-  readonly times: {
-    readonly device: string;
-    readonly network: {
-      /** The make the times belong to, as `timeKeyOf` names it ("conv-128x8"); any network of that make is as fast. */
-      readonly architecture: string;
-      readonly bySize: Readonly<Record<string, Points>>;
-      /** Sizes not measured: times scaled from the measured ones (13 x 13 is a rough extrapolation from the 9 and 11 entries), always shown as estimates. */
-      readonly estimatedBySize: Readonly<Record<string, Points>>;
-    };
-    readonly heuristic: { readonly msAt100: Readonly<Record<string, number>> };
-  };
 }
 
 const DATA = data as unknown as BotsData;
 
 export const PRESETS: readonly Preset[] = DATA.presets;
-/** Where the time estimates were measured, in words ("a fast desktop"). */
-export const MEASURED_ON = DATA.times.device;
-/** The make of network whose times `bots.json` holds ("conv-128x8"); the page shows no measured time for another make. */
-export const MEASURED_ARCHITECTURE = DATA.times.network.architecture;
 
 /** The temperature a bot's searches ask for: 1 samples among the searched moves, 0 plays the most visited. */
 export const temperatureOf = (bot: Bot): number => (bot.vary ? 1 : 0);
@@ -124,98 +105,22 @@ export function botOf(id: PresetId): Bot {
   return { engine, simulations, vary };
 }
 
-/** The largest number of simulations offered for an engine on a board size. */
+/** The most simulations a search makes for an engine on a board size, whatever a bot asks for. */
 export const capFor = (engine: EngineKind, size: number): number => DATA.caps[engine].bySize[size] ?? DATA.caps[engine].default;
 
-/** The simulation counts offered for an engine on a board size, smallest first, up to the cap. */
-export const stepsFor = (engine: EngineKind, size: number): readonly number[] => DATA.steps[engine].filter((step) => step <= capFor(engine, size));
-
-/** The offered step closest to `simulations` (the lower one on a tie). */
-export function nearestStep(engine: EngineKind, size: number, simulations: number): number {
-  const steps = stepsFor(engine, size);
-  return steps.reduce((best, step) => (Math.abs(step - simulations) < Math.abs(best - simulations) ? step : best), steps[0]!);
-}
-
-/** The bot with its simulations moved to the nearest step its engine offers on this size. */
-export function fitTo(bot: Bot, size: number): Bot {
-  const simulations = nearestStep(bot.engine, size, bot.simulations);
-  return simulations === bot.simulations ? bot : { ...bot, simulations };
-}
-
-/** How sure a time is: measured at exactly this budget, or interpolated or derived. */
-export type EstimateKind = "measured" | "estimate";
-
-/** A time on the measured desktop: the median, and how sure it is. */
-export interface Estimate {
-  readonly ms: number;
-  readonly kind: EstimateKind;
-}
-
 /**
- * What a move takes on the measured desktop, or null if unmeasured.
- * The network is looked up in the measured table: exact at a measured budget, linear between measured
- * budgets and from zero below the first, none above the last. `timeKey` is the make of the network that would play
- * (`timeKeyOf`), if known; a different make than the table's is unmeasured. A size with only scaled times is always an estimate. The heuristic's time is derived from Normal's, in
- * proportion to simulations, so it is always an estimate.
+ * The preset a bot is closest to, among those of its engine: the nearest in simulations by ratio (a heuristic bot
+ * of 37 is Normal, as 100/37 < 37/5), the smaller on a tie. Vary moves is not compared; the preset brings its own. The seats
+ * hold presets only, so a link or a kept setup with other settings (from before) is read as this preset.
  */
-export function estimateMs(bot: Bot, size: number, timeKey: string | null = null): Estimate | null {
-  if (bot.engine === "heuristic") {
-    const at100 = DATA.times.heuristic.msAt100[size];
-    return at100 === undefined ? null : { ms: (at100 * bot.simulations) / 100, kind: "estimate" };
-  }
-  if (timeKey !== null && timeKey !== MEASURED_ARCHITECTURE) return null;
-  const measured = DATA.times.network.bySize[size];
-  const points = measured ?? DATA.times.network.estimatedBySize[size];
-  if (points === undefined) return null;
-  const exact: EstimateKind = measured === undefined ? "estimate" : "measured";
-  let before: readonly [number, number] = [0, 0];
-  for (const point of points) {
-    if (bot.simulations === point[0]) return { ms: point[1], kind: exact };
-    if (bot.simulations < point[0]) {
-      const along = (bot.simulations - before[0]) / (point[0] - before[0]);
-      return { ms: before[1] + (point[1] - before[1]) * along, kind: "estimate" };
-    }
-    before = point;
-  }
-  return null;
+export function snapToPreset(bot: Bot): Preset {
+  const distance = (preset: Preset): number => Math.abs(Math.log(preset.simulations / Math.max(1, bot.simulations)));
+  const own = PRESETS.filter((preset) => preset.engine === bot.engine).sort((a, b) => a.simulations - b.simulations);
+  return own.reduce((best, preset) => (distance(preset) < distance(best) ? preset : best), own[0]!);
 }
 
-/** A time for people: "50 ms", "0.6 s", "14 s". */
-export function formatMs(ms: number): string {
-  if (ms < 100) return `${Math.max(1, Math.round(ms))} ms`;
-  const seconds = ms / 1000;
-  return seconds < 10 ? `${seconds.toFixed(1)} s` : `${Math.round(seconds)} s`;
-}
-
-/** The time beside a bot's simulations: "0.2 s/move", with "~" before a time that is not measured at this budget, or "unmeasured". */
-export function shortEstimate(bot: Bot, size: number, timeKey: string | null = null): string {
-  const found = estimateMs(bot, size, timeKey);
-  if (found === null) return "unmeasured";
-  return `${found.kind === "measured" ? "" : "~"}${formatMs(found.ms)}/move`;
-}
-
-/** The same time in a sentence, for its tooltip: "About 0.2 s a move on a fast desktop; weaker devices are slower." A time that is not measured at this budget says "Roughly". */
-export function describeEstimate(bot: Bot, size: number, timeKey: string | null = null): string {
-  const found = estimateMs(bot, size, timeKey);
-  if (found === null) return `Time a move: unmeasured on ${size} × ${size}.`;
-  return `${found.kind === "measured" ? "About" : "Roughly"} ${formatMs(found.ms)} a move on ${MEASURED_ON}; weaker devices are slower.`;
-}
-
-/**
- * The key of the times that apply to a network with this card: its make (head, width, depth), like "conv-128x8",
- * whatever its weights or id. A make the table does not hold reads "unmeasured".
- */
-export const timeKeyOf = (card: ModelCard): string => `${card.network.head}-${card.network.channels}x${card.network.blocks}`;
-
-/**
- * The time key for a seat: null for a heuristic bot, else the make of the network that would play. That network is
- * the seat's own model if it holds one, else the main model (`mainId`, null before it is ready). A model whose card
- * is not read yet is keyed by the seat's model id, which matches no make (unmeasured), and by null for the main
- * model, which then uses the table.
- */
-export function timeKeyFor(bot: Bot, seatModel: string | undefined, mainId: string | null, card: (id: string) => ModelCard | null): string | null {
-  if (bot.engine !== "network") return null;
-  const id = seatModel ?? mainId;
-  const read = id === null ? null : card(id);
-  return read !== null ? timeKeyOf(read) : (seatModel ?? null);
+/** What a bot does, in one short line for the seat picker's blurb: "Searches 100 positions a move by shortest-path distances". */
+export function botDescription(bot: Bot): string {
+  const how = bot.engine === "network" ? `The neural network, searching ${bot.simulations} positions a move` : `Searches ${bot.simulations} positions a move by shortest-path distances`;
+  return `${how}${bot.vary ? ", with varied picks" : ""}`;
 }

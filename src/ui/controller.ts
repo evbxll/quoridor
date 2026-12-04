@@ -66,13 +66,6 @@ function p1ShareOf(mover: Side, response: SearchResponse): number {
   return mover === "p1" ? moverShare : 1 - moverShare;
 }
 
-/** How long a bot's move took on this device, and what it played with. */
-export interface MoveTime {
-  readonly ms: number;
-  readonly bot: Bot;
-  readonly size: number;
-}
-
 /** How often a search the worker cancelled without being asked is tried again before it is reported. */
 const RETRIES_AFTER_CANCEL = 2;
 
@@ -89,8 +82,6 @@ const SEED_RANGE = 2 ** 32;
 export class GameController {
   private game = new Game(9);
   private seats: Record<Side, Player> = { p1: HUMAN, p2: botOf("normal") };
-  /** How long each side's latest bot move took by the page's clock, with the settings and board it was made with. */
-  private durations: Record<Side, MoveTime | null> = { p1: null, p2: null };
   /** Where each move so far landed, kept so the board need not replay the game to show the last one. */
   private targets: GlobalAction[] = [];
   /** Per move, the reading of the bot that made it (player 1's share), or null for a person's move. */
@@ -110,13 +101,7 @@ export class GameController {
     private readonly port: SearchPort,
     private readonly onChange: () => void,
     private readonly random: () => number = Math.random,
-    private readonly clock: () => number = () => performance.now(),
   ) {}
-
-  /** How long the latest move of a bot on `side` took here (search and reply), or null before it has moved this game. */
-  moveTime(side: Side): MoveTime | null {
-    return this.durations[side];
-  }
 
   get size(): number {
     return this.game.size;
@@ -335,7 +320,6 @@ export class GameController {
     this.game = game;
     this.targets = replayTargets(game.size, game.moves);
     this.readings = game.moves.map(() => null);
-    this.durations = { p1: null, p2: null };
     this.seats = { ...players };
     this.failure = null;
     this.advance();
@@ -404,7 +388,6 @@ export class GameController {
     const epoch = ++this.epoch;
     const mover = this.mover;
     this.searching = true;
-    const started = this.clock();
     this.onChange();
     try {
       let reply: SearchResponse | null = null;
@@ -424,7 +407,6 @@ export class GameController {
         if (epoch !== this.epoch) return;
       }
       if (reply === null) throw new Error("The search was cancelled");
-      this.durations[mover] = { ms: this.clock() - started, bot, size: this.game.size };
       this.record(parseMove(this.game.state, reply.move), { share: p1ShareOf(mover, reply), bot: { ...bot } });
     } catch (error) {
       if (epoch !== this.epoch) return;

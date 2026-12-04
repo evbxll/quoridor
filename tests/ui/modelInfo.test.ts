@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type ModelCard, parseCard } from "../../src/model/card";
-import { botLabel, botOf, botSummary, estimateMs, MEASURED_ARCHITECTURE, modelName, presetOf, sameBot, setModelLabel, timeKeyFor, timeKeyOf, withModel } from "../../src/ui/bots";
-import { buildModelOptions, choosableModels, describeModelStatus, disabledReason, extraModels, MAIN_MODEL, modelTitle, playsText, seatStrength } from "../../src/ui/modelInfo";
+import { botLabel, botOf, botSummary, modelName, presetOf, sameBot, setModelLabel, withModel } from "../../src/ui/bots";
+import { buildModelOptions, choosableModels, describeModelStatus, disabledReason, extraModels, MAIN_MODEL, modelTitle, playsText } from "../../src/ui/modelInfo";
 import { cardJson, fcCardJson } from "../helpers/cards";
 
 /** A card's strength entry: Elo above Normal on 9x9. */
@@ -77,49 +77,6 @@ describe("the Model select's options", () => {
 });
 
 describe("what a seat says about its model", () => {
-  const main = CARDS["test-main"]!;
-  const older = CARDS["test-older"]!;
-
-  it("gives a network bot its card's figure against Normal, rounded to 50", () => {
-    // main's card: +517.8 on 9x9, so +500; another card's figure gives another line, with no figure kept in the page.
-    expect(seatStrength(botOf("strong"), main, 9)).toBe("≈ +500 Elo vs Normal");
-    expect(seatStrength(botOf("max"), main, 9)).toBe("≈ +500 Elo or more vs Normal");
-    const strongest = conv("test-new", 744);
-    expect(seatStrength(botOf("strong"), strongest, 9)).toBe("≈ +750 Elo vs Normal");
-    expect(seatStrength(botOf("max"), strongest, 9)).toBe("≈ +750 Elo or more vs Normal");
-    expect(seatStrength(botOf("strong"), strongest, 13)).toBe("≈ +750 Elo vs Normal (measured on 9 × 9)");
-    expect(seatStrength({ ...botOf("strong"), vary: true }, strongest, 9)).toBe("");
-    expect(seatStrength({ ...botOf("max"), simulations: 800 }, strongest, 9)).toBe("");
-    expect(seatStrength(botOf("strong"), older, 9)).toBe("≈ +350 Elo vs Normal");
-  });
-
-  it("names the size it was rated on when the board is another one", () => {
-    expect(seatStrength(botOf("strong"), main, 11)).toBe("≈ +500 Elo vs Normal (measured on 9 × 9)");
-  });
-
-  it("gives none below Strong's simulations, without a card, or without a rating", () => {
-    expect(seatStrength({ ...botOf("strong"), simulations: 16 }, main, 9)).toBe("");
-    expect(seatStrength(botOf("strong"), null, 9)).toBe("");
-    expect(seatStrength(botOf("strong"), conv("x", null), 9)).toBe("");
-  });
-
-  it("gives none for a network bot that plays otherwise than rated: Vary moves on, or Custom simulations", () => {
-    expect(seatStrength({ ...botOf("strong"), vary: true }, main, 9)).toBe("");
-    expect(seatStrength({ ...botOf("max"), vary: true }, main, 9)).toBe("");
-    expect(seatStrength({ ...botOf("max"), simulations: 800 }, main, 9)).toBe("");
-    expect(seatStrength({ ...botOf("strong"), simulations: 64 }, main, 9)).toBe("");
-  });
-
-  it("gives none for a heuristic bot", () => {
-    expect(seatStrength(botOf("beginner"), null, 9)).toBe("");
-    expect(seatStrength(botOf("normal"), main, 7)).toBe("");
-    expect(seatStrength({ ...botOf("normal"), simulations: 400 }, null, 9)).toBe("");
-  });
-
-  it("never names the reference bot, the ladder, intervals, openings or the method", () => {
-    const lines = [seatStrength(botOf("strong"), main, 9), seatStrength(botOf("strong"), main, 11), seatStrength(botOf("normal"), null, 9), seatStrength(botOf("beginner"), null, 9)];
-    for (const line of lines) expect(line).not.toMatch(/Evan|ladder|interval|anchor|opening|fresh|simulation|\[/i);
-  });
   it("describes each state of a model", () => {
     const t = "Conv, gen 50";
     expect(describeModelStatus(t, { status: "idle" }).text).toBe("Conv, gen 50: not loaded.");
@@ -155,20 +112,6 @@ describe("a bot's model in its identity", () => {
   });
 });
 
-describe("time estimates by model", () => {
-  it("reuses the measured table for a model made the same way; another make is unmeasured", () => {
-    expect(timeKeyOf(CARDS["test-older"]!)).toBe(MEASURED_ARCHITECTURE);
-    expect(timeKeyOf(CARDS["test-older"]!)).toBe("conv-128x8");
-    expect(timeKeyOf(fc)).toBe("fc-128x8");
-    expect(timeKeyOf(conv("another-id", 1))).toBe(MEASURED_ARCHITECTURE);
-    expect(timeKeyOf(parseCard(cardJson("wide", { network: { head: "conv", input_planes: 10, channels: 256, blocks: 8, pool_every: 3, head_channels: 32, board_size: null } })))).not.toBe(MEASURED_ARCHITECTURE);
-    const bot = botOf("strong");
-    expect(estimateMs(bot, 9, timeKeyOf(CARDS["test-older"]!))).toEqual({ ms: 155, kind: "measured" });
-    expect(estimateMs(bot, 9, timeKeyOf(fc))).toBeNull();
-    expect(estimateMs(bot, 9, "some-other-model")).toBeNull();
-  });
-});
-
 describe("where a model plays", () => {
   it("says the trained size and the other sizes the card lists, in order", () => {
     expect(playsText(parseCard(cardJson("m", { sizes: [13, 5, 9, 7, 11] })))).toBe("Trained on 9 × 9; also plays 5 × 5, 7 × 7, 11 × 11 and 13 × 13.");
@@ -180,38 +123,5 @@ describe("where a model plays", () => {
   it("passes the public text audit", async () => {
     const { forbiddenIn } = await import("../../scripts/verify-dist.mjs");
     expect(forbiddenIn(playsText(parseCard(cardJson("m", { sizes: [5, 7, 9, 11, 13] }))))).toEqual([]);
-  });
-});
-
-describe("the time key of a seat", () => {
-  const strong = botOf("strong");
-  const cards = (id: string): ModelCard | null => CARDS[id] ?? null;
-
-  it("is the main model's make when the seat holds no model, so Strong and Max are measured whatever the main model's id", () => {
-    expect(timeKeyFor(strong, undefined, "test-main", cards)).toBe("conv-128x8");
-    expect(timeKeyFor(strong, undefined, "a-model-never-seen-before", (id) => conv(id))).toBe(MEASURED_ARCHITECTURE);
-  });
-
-  it("uses the table while the main model is not ready or its card is not read, and is none for a heuristic bot", () => {
-    expect(timeKeyFor(strong, undefined, null, cards)).toBeNull();
-    expect(timeKeyFor(strong, undefined, "unread", cards)).toBeNull();
-    expect(timeKeyFor(botOf("normal"), undefined, "test-main", cards)).toBeNull();
-  });
-
-  it("is the gallery model's make, or its id (unmeasured) while its card is not read", () => {
-    expect(timeKeyFor(strong, "test-fc", "test-main", cards)).toBe("fc-128x8");
-    expect(timeKeyFor(strong, "test-older", "test-main", cards)).toBe(MEASURED_ARCHITECTURE);
-    expect(timeKeyFor(strong, "unread", "test-main", cards)).toBe("unread");
-    expect(estimateMs(strong, 9, timeKeyFor(strong, "unread", "test-main", cards))).toBeNull();
-  });
-
-  it("follows the model a seat holds explicitly, even when it is the main model", () => {
-    expect(timeKeyFor(strong, "test-main", "test-fc", cards)).toBe("conv-128x8");
-  });
-
-  it("names the make by its width and depth", () => {
-    const network = (channels: number, blocks: number) => ({ head: "conv", input_planes: 10, channels, blocks, pool_every: 3, head_channels: 32, board_size: null });
-    expect(timeKeyOf(parseCard(cardJson("m", { network: network(128, 6) })))).toBe("conv-128x6");
-    expect(timeKeyOf(parseCard(cardJson("m", { network: network(64, 8) })))).toBe("conv-64x8");
   });
 });

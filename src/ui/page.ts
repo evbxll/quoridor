@@ -3,7 +3,7 @@ import { Game } from "../engine/game";
 import { Analysis } from "./analysis";
 import { copyLink, openRecordAt, syncAddress } from "./address";
 import { liveAnnouncer } from "./announce";
-import { botLabel, botOf, capFor, capitalized, modelName, setModelLabel } from "./bots";
+import { botLabel, botOf, capitalized, modelName, setModelLabel } from "./bots";
 import { closePopoverOnEscapeOrOutside, element, onPress, openWhereItFits } from "./dom";
 import { AutoControls } from "./autoControls";
 import { type Controls, controlStates } from "./controlRules";
@@ -29,7 +29,7 @@ import { describeTarget, findAction, moveCursor } from "./targets";
 import { showArchitecture } from "./view/about";
 import { drawAnalysis } from "./view/analysis";
 import { BoardView } from "./view/board";
-import { drawControls } from "./view/controls";
+import { attachHelp, drawControls } from "./view/controls";
 import { EvalView } from "./view/eval";
 import { drawViewing, MovesView } from "./view/moves";
 import { drawNetwork } from "./view/network";
@@ -70,6 +70,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   closePopoverOnEscapeOrOutside(element("view", HTMLDetailsElement), document);
   openWhereItFits(element("view", HTMLDetailsElement), element("view-pop", HTMLElement));
   const tooltips = new Tooltips(document);
+  attachHelp(document);
 
   const preview = new WallPreview();
   let cursor: GlobalAction | null = null; // shown only once the keyboard is in use on the board
@@ -155,7 +156,6 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   const modelsView = (): ModelsView => {
     const mainId = models.mainIdFor(controller.size);
     return {
-      mainId,
       options: buildModelOptions({ mainId, gallery: models.gallery, card: (id) => models.cardIfLoaded(id), size: controller.size, cardFailed: (id) => cardsFailed.has(id) }),
       card: (id) => models.cardIfLoaded(id),
       state: (id) => models.stateFor(id, controller.size),
@@ -244,12 +244,9 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   /** A person may move: it is a person's turn, and the position on the board is the latest. */
   const canPlay = (): boolean => controller.humanToMove && !analysis.viewingPast;
 
-  const seatContext = (side: Side) => (): SeatContext => {
-    const state = modelState();
-    return { size: controller.size, networkOff: state.status === "unavailable", model: state.status === "ready" ? state.model : null, moveTime: controller.moveTime(side), models: modelsView() };
-  };
+  const seatContext = (): SeatContext => ({ networkOff: modelState().status === "unavailable", models: modelsView() });
   /** A change to one seat's controls reaches the game at once; the board size alone waits for New game. */
-  const seatEdited = (side: Side) => (announcement: string | null): void => {
+  const seatEdited = (side: Side) => (announcement: string): void => {
     seatsChosen = true;
     const hadHuman = controller.hasHuman;
     // The sentence below says it; the status line stays quiet for this change, so a toggle is read once.
@@ -257,13 +254,13 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     setSeatPlayers(controller, { ...controller.players, [side]: controls[side].player }, syncSeatModels);
     keep(keptAfterSeat(kept, side, controls[side].player));
     render();
-    if (hadHuman !== controller.hasHuman) announce(controller.hasHuman ? `${announcement ?? ""} Undo and How to move are on; Start, Step and Speed are off.`.trim() : "Both players are bots: press Start to watch.");
-    else if (announcement !== null) announce(announcement);
+    if (hadHuman !== controller.hasHuman) announce(controller.hasHuman ? `${announcement} Undo and How to move are on; Start, Step and Speed are off.` : "Both players are bots: press Start to watch.");
+    else announce(announcement);
   };
   const retryModel = (id: string): void => {
     seatModels.retry(id);
   };
-  const controls = { p1: new SeatControls("p1", seatContext("p1"), seatEdited("p1"), retryModel), p2: new SeatControls("p2", seatContext("p2"), seatEdited("p2"), retryModel) };
+  const controls = { p1: new SeatControls("p1", seatContext, seatEdited("p1"), retryModel), p2: new SeatControls("p2", seatContext, seatEdited("p2"), retryModel) };
   const chosenPlayers = (): Players => ({ p1: controls.p1.player, p2: controls.p2.player });
   const showPlayers = (players: Players): void => {
     for (const side of SIDES) controls[side].set(players[side]);
@@ -493,7 +490,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
       const game = Game.fromHash(hash);
       // Before anything changes: a link may name a size the engine reads and the site does not offer.
       if (!isOfferedSize(game.size)) throw new RangeError(`The site has no ${game.size}x${game.size} board`);
-      const linked = seatsOf(hash, game.size);
+      const linked = seatsOf(hash);
       const seats = linked === null ? seatsForOlderLink(game) : seatsForLink(linked, DEFAULT_PLAYERS, game.moves.length);
       autoplay.interrupt();
       // A game that is already over is shown, not played, so it is not listed again.
@@ -543,14 +540,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   });
   sizeSelect.addEventListener("change", () => {
     render();
-    const size = Number(sizeSelect.value);
-    const lowered = SIDES.flatMap((side) => {
-      const was = controls[side].player;
-      const now = controls[side].playerFor(size);
-      return was !== HUMAN && now !== HUMAN && now.simulations < was.simulations ? [`player ${side === "p1" ? 1 : 2} to ${now.simulations}`] : [];
-    });
-    const limit = lowered.length === 0 ? "" : ` Limit ${capFor("network", size)} on ${size} × ${size}: simulations will be lowered, ${lowered.join(" and ")}.`;
-    announce(`Board size chosen. It applies when you press New game.${limit}`);
+    announce("Board size chosen. It applies when you press New game.");
   });
   element("swap", HTMLButtonElement).addEventListener("click", () => {
     const { p1, p2 } = chosenPlayers();
