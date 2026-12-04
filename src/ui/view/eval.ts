@@ -56,8 +56,8 @@ export class EvalView {
     container.classList.toggle("stale", bar.stale);
     describeMeter(meter, bar.percent, bar.label);
     element("eval-fill", HTMLElement).style.height = `${bar.percent ?? 0}%`;
-    element("eval-p1", HTMLElement).textContent = bar.percent === null ? "–" : `${bar.percent}%`;
-    element("eval-p2", HTMLElement).textContent = bar.percent === null ? "–" : `${100 - bar.percent}%`;
+    element("eval-p1", HTMLElement).textContent = bar.percent === null ? "" : `${bar.percent}%`;
+    element("eval-p2", HTMLElement).textContent = bar.percent === null ? "" : `${100 - bar.percent}%`;
     const sources = ticks ? controller.opinionSources(analysis.ply) : null;
     for (const side of SIDES) {
       const tick = element(`tick-${side}`, HTMLElement);

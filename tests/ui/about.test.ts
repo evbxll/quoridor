@@ -1,10 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { parseCard } from "../../src/model/card";
-import { ANSWER_KEY_ASIDE, CARD_FAILED, hasPathPlanes, networkLead } from "../../src/ui/view/about";
+import { ANSWER_KEY_ASIDE, CARD_FAILED, hasPathPlanes, levelRows, networkLead } from "../../src/ui/view/about";
 import { cardJson, fcCardJson } from "../helpers/cards";
 
 const conv = parseCard(cardJson("conv", { sizes: [5, 7, 9, 11, 13] }));
 const fc = parseCard(fcCardJson("fc"));
+
+describe("the Heuristic tab's table of levels", () => {
+  it("lists every level with what it plays with and its positions a move, from the presets", () => {
+    expect(levelRows()).toEqual([
+      ["Beginner", "Shortest paths", "5, picks loosely"],
+      ["Normal", "Shortest paths", "100"],
+      ["Fast", "Network", "32"],
+      ["Strong", "Network", "200"],
+    ]);
+  });
+});
 
 describe("a network's tab in About the bots", () => {
   it("says in plain sentences how the network is built and what it is given", () => {

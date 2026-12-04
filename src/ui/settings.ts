@@ -1,7 +1,7 @@
 import { botOf, withModel } from "./bots";
 import { HUMAN, type Players, type Side, type Speed, SPEEDS } from "./controller";
 import type { StorageLike } from "./history";
-import { type Strength, STRENGTHS, withStrength } from "./seatChoice";
+import { type Strength, strengthOf, STRENGTHS, withStrength } from "./seatChoice";
 import { type Offered, playableModel } from "./seatModels";
 
 /**
@@ -79,6 +79,27 @@ export function settingsAfter(settings: Settings, change: Change): Settings {
     case "swapSides":
       return { ...settings, seats: { p1: settings.seats.p2, p2: settings.seats.p1 }, strengths: { p1: settings.strengths.p2, p2: settings.strengths.p1 } };
   }
+}
+
+/**
+ * The seats and strengths the pickers show: the saved ones, or while a game opened from a link or the Games card, or
+ * one of auto-play's alternated games, is on the board, that game's own players (`game`). Showing them saves nothing.
+ */
+export function shownSeats(settings: Settings, game: Players | null): Pick<Settings, "seats" | "strengths"> {
+  if (game === null) return settings;
+  const strength = (side: Side): Strength => {
+    const seat = game[side];
+    return seat !== HUMAN && seat.engine === "network" ? strengthOf(seat) : settings.strengths[side];
+  };
+  return { seats: game, strengths: { p1: strength("p1"), p2: strength("p2") } };
+}
+
+/**
+ * The settings after the viewer changes a seat, its Strength or Swap sides while the pickers show `shown`: what the
+ * viewer sees becomes the saved seats, then the change applies, so the save is never a mix of shown and hidden seats.
+ */
+export function settingsAfterSeatEdit(settings: Settings, shown: Pick<Settings, "seats" | "strengths">, change: Change): Settings {
+  return settingsAfter({ ...settings, seats: shown.seats, strengths: shown.strengths }, change);
 }
 
 /** Where networks play on a board: the main network if one is published for it, and the other models it offers. */

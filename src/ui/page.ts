@@ -17,7 +17,7 @@ import { GameController, HUMAN, isOfferedSize, type Player, type Players, samePl
 import { type NetworkChoice, networkChoices } from "./modelInfo";
 import { describeNetwork } from "./networkText";
 import { keepNote, saveSetupText, saveShowEval, savedSetupText, savedShowEval, savedStorage, takeNote } from "./persistence";
-import { type Change, type NetworksAt, readPreferences, savePreferences, seatFor, type Settings, settingsAfter, touched } from "./settings";
+import { type Change, type NetworksAt, readPreferences, savePreferences, seatFor, type Settings, settingsAfter, settingsAfterSeatEdit, shownSeats, touched } from "./settings";
 import { type Strength, strengthOf } from "./seatChoice";
 import { addressOf, FIRST_VISIT_PLAYERS, isOwnAddress, readSetup, seatsForLink, seatsOf, setupText } from "./setupLink";
 import { cellAt, wallAt } from "./geometry";
@@ -93,10 +93,20 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     return seat !== HUMAN && seat.engine === "network" ? strengthOf(seat) : preferences.strengths[side];
   };
   let settings: Settings = { ...preferences, showEvaluation: savedShowEval(), size: saved?.size ?? 9, seats, strengths: { p1: strengthAt("p1"), p2: strengthAt("p2") } };
-  /** Changes one setting and keeps only what it touched, so an unrelated change never saves the first visit's seats. */
+  /**
+   * The players of a game opened from a link or the Games card, or of auto-play's alternated game, while it is on the
+   * board: the pickers show them without saving them. Null while the board holds a game of the saved seats.
+   */
+  let gameSeats: Players | null = null;
+  /**
+   * Changes one setting and keeps only what it touched, so an unrelated change never saves the first visit's seats.
+   * A seat change made while the pickers show a game's own players saves what they show, then the change.
+   */
   const change = (made: Change): void => {
-    settings = settingsAfter(settings, made);
-    const keys = touched(made);
+    const adopted = gameSeats !== null && (made.kind === "seat" || made.kind === "strength" || made.kind === "swapSides");
+    settings = adopted ? settingsAfterSeatEdit(settings, shownSeats(settings, gameSeats), made) : settingsAfter(settings, made);
+    if (adopted) gameSeats = null;
+    const keys = adopted ? [...touched(made), "seats" as const, "strengths" as const] : touched(made);
     if (keys.includes("size") || keys.includes("seats")) saveSetupText(setupText({ size: settings.size, players: settings.seats }));
     if (keys.includes("showEvaluation")) saveShowEval(settings.showEvaluation);
     if (keys.some((key) => key !== "size" && key !== "seats" && key !== "showEvaluation")) savePreferences(savedStorage(), settings);
@@ -247,6 +257,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
       evalView.reset();
       controller.setNetworkReady(models.state(game.size).status === "ready");
       controller.load(game, players);
+      gameSeats = players;
       seatWatch.begin(players);
       networkChanged();
       void models.select(controller.size);
@@ -274,8 +285,8 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   /** Who plays each seat on a board of `size`: the seats as chosen, with a network that cannot play there replaced (the choice is kept). */
   const playedSeats = (size: number): Players => ({ p1: seatFor(settings.seats.p1, size, networksAt(size)), p2: seatFor(settings.seats.p2, size, networksAt(size)) });
   const seatContext = (side: Side) => (): SeatContext => ({
-    chosen: settings.seats[side],
-    strength: settings.strengths[side],
+    chosen: shownSeats(settings, gameSeats).seats[side],
+    strength: shownSeats(settings, gameSeats).strengths[side],
     networks: networksNow(),
     played: (player) => seatFor(player, controller.size, networksAt(controller.size)),
   });
@@ -382,7 +393,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     const countdown = autoplay.takeAnnouncement();
     if (countdown !== null) sentences.push(countdown);
     if (sentences.length > 0) announce(sentences.join(" "));
-    drawSeats(state, controller, analysis.viewingPast, controls, playedSeats(controller.size), networkShort);
+    drawSeats(state, controller, analysis.viewingPast, controls, networkShort);
     // The board size shows an opened game's own size until another game starts; its blurb says so.
     const opened = openedSize !== null && openedSize !== settings.size ? `Showing the opened game's board; your setting is ${settings.size} × ${settings.size}.` : "";
     drawHelp(sizeSelect.closest("label")!, "", opened);
@@ -513,6 +524,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     const played = playedSeats(size);
     notice = null;
     openedSize = null;
+    gameSeats = null;
     controller.newGame(size, played);
     tell(fallbackSentence(chosenPlayers(), played, size, modelName, models.mainIdFor(size)));
     networkChanged();
@@ -536,6 +548,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
       controller.setNetworkReady(models.state(game.size).status === "ready");
       // A link's seats are restored as they were; two bots wait for Start, as they always do.
       controller.load(game, seats);
+      gameSeats = seats;
       seatWatch.begin(seats);
       // The pickers keep the settings; the board size shows the opened game's until another game starts, and says so.
       sizeSelect.value = String(controller.size);

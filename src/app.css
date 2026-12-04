@@ -159,11 +159,11 @@ select {
 .board.can-click { cursor: pointer; }
 /* Focus lands here after a game is opened from the Games card; it is not a control, so it draws no ring. */
 .status:focus { outline: none; }
-/* Two lines exactly, three in a narrow column, whatever it says: a longer status is cut short (the whole of it is its blurb and is read aloud), so nothing under it moves. */
+/* Two lines exactly, whatever it says: a longer status is cut short (the whole of it is its blurb and is read aloud), so nothing under it moves. */
 .status { margin: 0; width: 100%; height: 2.9em; max-width: 60ch; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: 1rem; font-weight: 600; text-align: center; }
 @media (max-width: 899px) {
   @container (max-width: 480px) {
-    .status { font-size: 0.9375rem; height: 4.35em; -webkit-line-clamp: 3; line-clamp: 3; }
+    .status { font-size: 0.9375rem; }
   }
 }
 
@@ -320,6 +320,9 @@ select {
 /* A fixed height, so the card keeps its size as the game goes on and nothing under it moves when the moves come in; the list scrolls inside.
    Before the first move the box is a dashed placeholder that says what will appear in it. */
 .moves-box { position: relative; height: 168px; }
+@media (max-width: 600px) {
+  .moves-box { height: 140px; }
+}
 .moves-empty {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px 16px;
   border: 1px dashed var(--line); border-radius: 10px; text-align: center;
@@ -339,7 +342,12 @@ select {
    in a wide one the table has its columns. */
 .games { display: flex; flex-direction: column; gap: 8px; container-type: inline-size; }
 .games h2 { margin: 0; }
-.games-body { height: 22rem; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.games-body { position: relative; height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 600px) {
+  .games-body { height: 220px; }
+}
+/* Until a game is finished, one line in the middle of the list's room. */
+.games-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .tally { margin: 0; padding-left: 18px; font-size: 0.875rem; }
 .games-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .games-table th, .games-table td { padding: 4px 6px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
@@ -356,13 +364,16 @@ select {
   .games-table td.open { grid-column: 2; grid-row: 1; }
   .games-table .label { display: inline; }
 }
-.games-ask { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 64px; font-size: 0.875rem; font-weight: 600; }
+/* One fixed row under the list: Clear history at its end, and the question about opening a game laid over the whole row when asked. */
+.games-foot { position: relative; flex: none; display: flex; justify-content: flex-end; align-items: center; height: 36px; }
+.games-ask { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; background: var(--card); font-size: 0.875rem; font-weight: 600; }
 .games-ask.off { visibility: hidden; }
-.games-foot { flex: none; justify-content: flex-end; }
+#games-ask-text { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.games-ask button { flex: none; }
 /* Clear history keeps one size armed or not: a fixed width for either text, and an inset ring instead of a wider border. */
-.games-foot button { min-width: 10em; white-space: nowrap; }
+#games-clear { min-width: 10em; white-space: nowrap; }
+#games-clear.armed { color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
 .games-more { align-self: start; }
-.games-foot button.armed { color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
 
 /* A disclosure card's summary is its title, in the cards' heading style. */
 details.card > summary { cursor: pointer; padding: 2px 0; font-size: 0.875rem; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
@@ -484,7 +495,14 @@ button.theme-toggle svg { width: 20px; height: 20px; stroke-linecap: round; }
 .tabs [role="tab"]:hover { color: var(--text); }
 /* Every tab's panel has one height, so choosing a tab moves nothing on the page: a longer one scrolls inside. On a wide card the drawing goes beside the words. */
 .about { container-type: inline-size; }
-.tab-panel { height: 24rem; overflow-y: auto; }
+.tab-panel { height: 23rem; overflow-y: auto; }
+.levels { border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.levels th, .levels td { padding: 4px 16px 4px 0; text-align: left; border-bottom: 1px solid var(--line); }
+.levels thead th { color: var(--muted); font-weight: 650; }
+/* A phone: a tab row wider than the card scrolls sideways, and fades at its end to say so. */
+@media (max-width: 600px) {
+  .tabs { mask-image: linear-gradient(to right, black calc(100% - 24px), transparent); }
+}
 .tab-panel:focus-visible { outline-offset: 4px; }
 @container (min-width: 640px) {
   .tab-panel { display: grid; grid-template-columns: minmax(0, 1fr) 300px; column-gap: 24px; align-content: start; }

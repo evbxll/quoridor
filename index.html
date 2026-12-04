@@ -45,7 +45,7 @@
           <section class="stage" aria-label="Game">
             <div class="board-row">
               <div id="eval" class="eval">
-                <div class="eval-end" data-tip="tip-bar" aria-hidden="true"><b id="eval-p2">–</b><span>P2</span></div>
+                <div class="eval-end" data-tip="tip-bar" aria-hidden="true"><b id="eval-p2"></b><span>P2</span></div>
                 <div class="eval-main" data-tip="tip-bar">
                   <div class="eval-ticks"><b id="tick-p1" class="tick p1" data-tip="tip-p1" tabindex="0" role="img" aria-label="Player 1's own estimate" aria-describedby="tip-p1" hidden>1</b></div>
                   <div id="eval-meter" class="eval-track" data-tip="tip-bar" tabindex="0" role="meter" aria-label="Player 1's chance to win, by the network" aria-valuemin="0" aria-valuemax="100" aria-describedby="tip-bar">
@@ -54,7 +54,7 @@
                   </div>
                   <div class="eval-ticks right"><b id="tick-p2" class="tick p2" data-tip="tip-p2" tabindex="0" role="img" aria-label="Player 2's own estimate" aria-describedby="tip-p2" hidden>2</b></div>
                 </div>
-                <div class="eval-end" data-tip="tip-bar" aria-hidden="true"><span>P1</span><b id="eval-p1">–</b></div>
+                <div class="eval-end" data-tip="tip-bar" aria-hidden="true"><span>P1</span><b id="eval-p1"></b></div>
               </div>
               <svg id="board" class="board" tabindex="0" role="application" aria-describedby="board-help"></svg>
             </div>
@@ -188,7 +188,7 @@
           <p class="hint" data-help="Per board size. Under about 20 games, differences are noise. Games with the same player on both sides, or with a seat changed part-way, are listed but not counted. The last 200 games are kept.">Score = wins + ½ draws.</p>
           <!-- A fixed height whatever the number of games: the tally and the rows scroll inside it, so nothing around the card moves as games finish. -->
           <div class="games-body">
-            <p id="games-empty" class="hint">No games finished yet.</p>
+            <p id="games-empty" class="hint games-empty">No games yet.</p>
             <ul id="games-tally" class="tally" aria-label="Record per player"></ul>
             <!-- Roles kept explicitly: a narrow card lays the rows out as blocks, which some browsers would otherwise stop reading as a table. -->
             <table class="games-table" role="table">
@@ -200,13 +200,14 @@
             </table>
             <button id="games-more" class="quiet games-more" type="button" aria-controls="games-rows" aria-expanded="false"></button>
           </div>
-          <div id="games-ask" class="games-ask off" role="group" aria-label="Replace the current game?">
-            <span id="games-ask-text"></span>
-            <button id="games-yes" type="button">Yes, open</button>
-            <button id="games-no" type="button">Cancel</button>
-          </div>
-          <div class="row games-foot">
+          <!-- One row right under the list: Clear history, and over it the question when Open needs one. -->
+          <div class="games-foot">
             <button id="games-clear" class="quiet" type="button">Clear history</button>
+            <div id="games-ask" class="games-ask off" role="group" aria-label="Replace the current game?">
+              <span id="games-ask-text"></span>
+              <button id="games-yes" type="button">Yes, open</button>
+              <button id="games-no" type="button">Cancel</button>
+            </div>
           </div>
         </section>
 
@@ -214,10 +215,15 @@
         <section id="about" class="card about" aria-labelledby="about-title">
           <h2 id="about-title">About the bots</h2>
           <div id="about-tabs" class="tabs" role="tablist" aria-labelledby="about-title">
-            <button id="about-tab-0" type="button" role="tab" aria-selected="true" aria-controls="about-panel-0">Heuristic search</button>
+            <button id="about-tab-0" type="button" role="tab" aria-selected="true" aria-controls="about-panel-0">Heuristic</button>
           </div>
           <div id="about-panel-0" class="tab-panel" role="tabpanel" aria-labelledby="about-tab-0" tabindex="0">
-            <p><b>Beginner and Normal</b> search ahead using shortest-path distances: how far each pawn is from its goal row, and how a wall changes that. Normal looks at 100 positions a move and plays the best it finds; Beginner looks at 5 and picks loosely among them.</p>
+            <p><b>Beginner and Normal</b> search ahead with shortest paths: how far each pawn is from its goal row, and how a wall changes that. Fast and Strong search the same way, but rate positions with a network.</p>
+            <!-- Filled from the presets (src/ui/view/about.ts), so the numbers never drift from the bots. -->
+            <table class="levels">
+              <thead><tr><th scope="col">Level</th><th scope="col">Plays with</th><th scope="col">Positions a move</th></tr></thead>
+              <tbody id="about-levels"></tbody>
+            </table>
           </div>
         </section>
       </div>

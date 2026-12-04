@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { botOf, withModel } from "../../src/ui/bots";
 import { HUMAN } from "../../src/ui/controller";
 import { playerAfterChoice } from "../../src/ui/seatChoice";
-import { type Change, DEFAULT_PREFERENCES, readPreferences, savePreferences, seatFor, type Settings, settingsAfter, touched } from "../../src/ui/settings";
+import { type Change, DEFAULT_PREFERENCES, readPreferences, savePreferences, seatFor, type Settings, settingsAfter, settingsAfterSeatEdit, shownSeats, touched } from "../../src/ui/settings";
 
 const DENSE = withModel(botOf("strong"), "dense-v1");
 /** Every setting at a value other than its default, so a change that reset one to the default would show. */
@@ -62,6 +62,22 @@ describe("each setting", () => {
     settings = settingsAfter(settings, { kind: "seat", side: "p2", seat: botOf("normal") });
     expect(settings.strengths.p2).toBe("strong");
     expect(playerAfterChoice("net:dense-v1", settings.strengths.p2)).toEqual(DENSE);
+  });
+});
+
+describe("the seats a link, the Games card or auto-play put on the board", () => {
+  const linked = { p1: botOf("beginner"), p2: botOf("fast") };
+
+  it("are what the pickers show, with a network's own strength, and save nothing", () => {
+    expect(shownSeats(START, linked)).toEqual({ seats: linked, strengths: { p1: "fast", p2: "fast" } });
+    expect(shownSeats(START, null)).toEqual(START);
+  });
+
+  it("become the saved seats only when the viewer changes a seat, its Strength or Swap sides, so the save is what was shown", () => {
+    const shown = shownSeats(START, linked);
+    expect(settingsAfterSeatEdit(START, shown, { kind: "seat", side: "p1", seat: HUMAN }).seats).toEqual({ p1: HUMAN, p2: botOf("fast") });
+    expect(settingsAfterSeatEdit(START, shown, { kind: "strength", side: "p2", strength: "strong" }).seats).toEqual({ p1: botOf("beginner"), p2: botOf("strong") });
+    expect(settingsAfterSeatEdit(START, shown, { kind: "swapSides" }).seats).toEqual({ p1: botOf("fast"), p2: botOf("beginner") });
   });
 });
 

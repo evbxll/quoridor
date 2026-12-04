@@ -67,7 +67,7 @@ describe("the Games card", () => {
 
   it("keeps one height whatever the number of games: the tally and the rows scroll in a fixed-height body; a real table with a caption and column headers", () => {
     expect(games).toMatch(/<div class="games-body">[\s\S]*id="games-tally"[\s\S]*id="games-rows"/);
-    expect(css).toMatch(/\.games-body \{ height: [0-9.]+rem; overflow-y: auto;/);
+    expect(css).toMatch(/\.games-body \{ position: relative; height: [0-9]+px; overflow-y: auto;/);
     expect(games).toContain('<table class="games-table" role="table">');
     expect(games).toMatch(/<caption[^>]*>Games finished, newest first/);
     expect(games.match(/scope="col" role="columnheader"/g)).toHaveLength(6);

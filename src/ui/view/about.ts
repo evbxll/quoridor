@@ -1,7 +1,7 @@
 import type { ModelCard } from "../../model/card";
 import type { ModelEnv } from "../../model/store";
 import { architectureUrl, describeArchitecture, drawArchitecture, parametersText, parseArchitecture } from "../architecture";
-import { NETWORK_NAME } from "../bots";
+import { NETWORK_NAME, PRESETS } from "../bots";
 import { element } from "../dom";
 
 /** The aside for a network that is handed the shortest paths as input (the owner's words). */
@@ -21,6 +21,11 @@ export function networkLead(card: ModelCard): string {
   return card.network.head === "conv"
     ? `Scores every wall with one small filter slid across the board, so the same network plays every board size. It ${inputs}.`
     : `The classic AlphaZero design: a dense layer with separate weights for every move. It plays ${board} only and ${inputs}.`;
+}
+
+/** The Heuristic tab's table, one row per level, from the presets: its name, what it plays with, and its positions a move. */
+export function levelRows(): [level: string, engine: string, positions: string][] {
+  return PRESETS.map((preset): [string, string, string] => [preset.label, preset.engine === "network" ? "Network" : "Shortest paths", `${preset.simulations}${preset.vary ? ", picks loosely" : ""}`]);
 }
 
 const tag = <K extends keyof HTMLElementTagNameMap>(name: K, props: Partial<Record<"id" | "className" | "textContent", string>> = {}): HTMLElementTagNameMap[K] =>
@@ -45,6 +50,14 @@ export class AboutTabs {
     private readonly env: ModelEnv,
     private readonly retry: (id: string) => void,
   ) {
+    element("about-levels", HTMLTableSectionElement).replaceChildren(
+      ...levelRows().map(([level, engine, positions]) => {
+        const row = tag("tr");
+        row.append(tag("th", { textContent: level }), tag("td", { textContent: engine }), tag("td", { textContent: positions }));
+        row.firstElementChild!.setAttribute("scope", "row");
+        return row;
+      }),
+    );
     this.list.addEventListener("click", (event) => {
       const tab = (event.target as Element).closest<HTMLButtonElement>('[role="tab"]');
       if (tab !== null) this.select(tab);

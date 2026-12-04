@@ -9,9 +9,9 @@ const HUMAN_HELP = "Play this side yourself on the board.";
 
 /** What a seat's controls show, read from the page each time they are drawn. */
 export interface SeatContext {
-  /** The seat as the viewer chose it (`Settings.seats`): the pickers always show the settings, never a game's own players. */
+  /** The seat the pickers show (`shownSeats`): the saved seat, or the player of a game opened from a link or of auto-play's alternated game. */
   readonly chosen: Player;
-  /** The seat's Strength as the viewer last chose it, kept while the seat is not a network. */
+  /** The seat's Strength as shown: the network's own, or the one kept while the seat is not a network. */
   readonly strength: Strength;
   /** The network entries of the picker for the board on the page (`networkChoices`). */
   readonly networks: readonly NetworkChoice[];
@@ -20,7 +20,7 @@ export interface SeatContext {
 }
 
 /**
- * The controls of one seat, both always on the page, both showing the settings. The picker says who plays: Human, a
+ * The controls of one seat, both always on the page, showing `shownSeats`. The picker says who plays: Human, a
  * heuristic level (Beginner, Normal) or one of the published networks, by name; a network that cannot play the board
  * is listed but cannot be picked. The Strength control (Fast or Strong) sets how hard a network searches; it is greyed
  * out for anyone else but keeps its choice. Each has a blurb: the picker's says what the current choice does.
