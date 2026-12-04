@@ -1,0 +1,36 @@
+{
+  "id": "dense-v1",
+  "display_name": "Fully connected",
+  "sizes": [
+    9
+  ],
+  "sha256": "a7f08271d2724a58e883da1272693b8975f41aff7654bd44ea8133c98eebbf42",
+  "bytes": 9625138,
+  "license": "CC-BY-4.0",
+  "attribution": "evbxll (https://evanbell.site/quoridor/)",
+  "network": {
+    "head": "fc",
+    "input_planes": 6,
+    "channels": 128,
+    "blocks": 8,
+    "pool_every": null,
+    "head_channels": null,
+    "board_size": 9
+  },
+  "trained_size": 9,
+  "plane_names": [
+    "horizontal walls",
+    "vertical walls",
+    "mover pawn",
+    "opponent pawn",
+    "mover walls left",
+    "opponent walls left"
+  ],
+  "parameters": 2404395,
+  "strength": [
+    {
+      "size": 9,
+      "elo_vs_normal": 294
+    }
+  ]
+}
