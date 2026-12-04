@@ -4,6 +4,11 @@
       "id": "convolutional-v2",
       "path": "models/convolutional-v2/model.onnx",
       "sha256": "d71643109784747ba3c1cc90cbdc5159969e1866511a02d139e5fe1534a87fbd"
+    },
+    {
+      "id": "dense-v1",
+      "path": "models/dense-v1/model.onnx",
+      "sha256": "a7f08271d2724a58e883da1272693b8975f41aff7654bd44ea8133c98eebbf42"
     }
   ],
   "bots": {
@@ -12,5 +17,8 @@
     "9": "convolutional-v2",
     "11": "convolutional-v2",
     "13": "convolutional-v2"
-  }
+  },
+  "gallery": [
+    "dense-v1"
+  ]
 }
