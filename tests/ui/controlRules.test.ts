@@ -62,7 +62,7 @@ describe("controlStates", () => {
     expect(over.step.reason).toBe("The game is over");
     expect(over.cancel.enabled).toBe(false);
     const counting = states({ gameOver: true, started: true, canStep: false, countdown: true });
-    expect(counting.start).toEqual({ enabled: false, reason: "The next game starts by itself", label: "Next game starting" });
+    expect(counting.start).toEqual({ enabled: false, reason: "The next game starts by itself", label: "Next game…" });
     expect(counting.cancel).toEqual({ enabled: true, reason: "" });
     // A person's finished game keeps Start as it was: greyed out for the person.
     expect(states({ players: PERSON, gameOver: true, canStep: false }).start.label).toBe("Start");

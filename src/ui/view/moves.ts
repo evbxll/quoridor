@@ -10,7 +10,7 @@ export function drawViewing(controller: GameController, analysis: Analysis): voi
   const past = analysis.viewingPast;
   const note = element("viewing", HTMLElement);
   note.classList.toggle("past", past);
-  note.textContent = past ? `Viewing ${analysis.where}` : count === 0 ? "The start of the game." : `Live: move ${count} of ${count}.`;
+  note.textContent = past ? `Earlier position: ${analysis.where}.` : count === 0 ? "Start of the game." : `Latest position: move ${count}.`;
   // Back to live is always there, greyed out at the latest position.
   const live = element("step-live", HTMLButtonElement);
   setEnabled(live, past);

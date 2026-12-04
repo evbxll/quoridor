@@ -66,7 +66,7 @@ const usable = (enabled: boolean, reason: string): Usable => ({ enabled, reason:
 export function controlStates(state: ControlInputs): Controls {
   const person = state.players.p1 === HUMAN || state.players.p2 === HUMAN;
   const startReason = person ? TWO_BOTS : state.countdown ? "The next game starts by itself" : "The game is over";
-  const startLabel = person ? "Start" : state.gameOver ? (state.countdown ? "Next game starting" : "Game over") : state.running ? "Pause" : state.started ? "Resume" : "Start";
+  const startLabel = person ? "Start" : state.gameOver ? (state.countdown ? "Next game…" : "Game over") : state.running ? "Pause" : state.started ? "Resume" : "Start";
   const stepReason = person ? TWO_BOTS : state.gameOver ? "The game is over" : state.running ? "Pause to step" : "Waiting for the bot";
   return {
     evalBar: state.networkPublished && state.showEvaluation,
