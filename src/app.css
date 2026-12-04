@@ -197,7 +197,7 @@ select {
 .segmented label:has(input:disabled) { cursor: default; }
 /* The countdown line takes the room left on Speed's line and never wraps, so the card's height does not change when it fills. */
 .auto-line { flex: 1 1 0; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.speed-row button { padding: 4px 10px; }
+.game .auto button { padding: 4px 10px; }
 .game .auto { min-height: 28px; gap: 0 16px; }
 /* The View menu's choices open in a popover out of the page's flow, upward over the board, so opening it moves nothing and it never runs off the bottom of the window. */
 .view { position: relative; }
