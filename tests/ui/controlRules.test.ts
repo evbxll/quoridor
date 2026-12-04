@@ -30,7 +30,7 @@ const enabled = (controls: Controls): string[] =>
 describe("controlStates", () => {
   it("lets two bots be started, stepped, paced and auto-played; nothing to undo or retry", () => {
     const controls = states({});
-    expect(enabled(controls)).toEqual(["start", "step", "speed", "autoPlay", "autoOptions", "showEvaluation", "analysis"]);
+    expect(enabled(controls)).toEqual(["start", "step", "speed", "autoPlay", "alternateSides", "variedOpenings", "showEvaluation", "analysis"]);
     expect(controls.start.label).toBe("Start");
     expect(controls.undo.reason).toBe("Only a person's moves can be undone");
     expect(controls.retry.reason).toBe("Only after a bot could not move");
@@ -41,7 +41,7 @@ describe("controlStates", () => {
     for (const players of [PERSON, { p1: BOT, p2: HUMAN }, { p1: HUMAN, p2: HUMAN }] as const) {
       const controls = states({ players, canStep: false });
       expect(enabled(controls)).toEqual(["showEvaluation", "analysis"]);
-      for (const name of ["start", "step", "speed", "autoPlay", "autoOptions"] as const) expect(controls[name].reason, name).toBe("Only when two bots play");
+      for (const name of ["start", "step", "speed", "autoPlay", "alternateSides", "variedOpenings"] as const) expect(controls[name].reason, name).toBe("Only when two bots play");
       expect(controls.start.label).toBe("Start");
       expect(controls.undo.reason).toBe("No move of yours to undo");
     }
@@ -69,7 +69,8 @@ describe("controlStates", () => {
   });
 
   it("enables the auto-play options only with auto-play on", () => {
-    expect(states({ autoEnabled: false }).autoOptions).toEqual({ enabled: false, reason: "Turn on auto-play first" });
+    expect(states({ autoEnabled: false }).alternateSides).toEqual({ enabled: false, reason: "Turn on auto-play first" });
+    expect(states({ autoEnabled: false }).variedOpenings.enabled).toBe(true);
     expect(states({ autoEnabled: false }).autoPlay.enabled).toBe(true);
   });
 

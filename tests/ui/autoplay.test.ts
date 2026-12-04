@@ -106,11 +106,11 @@ describe("AutoPlay", () => {
     expect(auto.active).toBe(true);
   });
 
-  it("plays a fresh game as it is when openings are off, or when auto-play is off", () => {
+  it("varies a fresh game's opening without auto-play too, and plays it as it is when openings are off", () => {
     const off = setup();
     off.auto.enabled = false;
     off.auto.start();
-    expect(off.host.loads).toEqual([]);
+    expect(off.host.loads).toHaveLength(1);
     expect(off.host.starts).toBe(1);
     expect(off.auto.active).toBe(false);
     const plain = setup();

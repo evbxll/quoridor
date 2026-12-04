@@ -71,6 +71,6 @@ export function drawControls(controls: Controls, controller: GameController): vo
   for (const radio of speed.querySelectorAll("input")) radio.disabled = !controls.speed.enabled;
   drawHelp(speed, controls.speed.reason);
   drawCheck("auto-on", controls.autoPlay);
-  drawCheck("auto-swap", controls.autoOptions);
-  drawCheck("auto-opening", controls.autoOptions);
+  drawCheck("auto-swap", controls.alternateSides);
+  drawCheck("auto-opening", controls.variedOpenings);
 }

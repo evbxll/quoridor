@@ -46,8 +46,10 @@ export interface Controls {
   readonly retry: Usable;
   /** The auto-play box. */
   readonly autoPlay: Usable;
-  /** Alternate sides and Varied openings. */
-  readonly autoOptions: Usable;
+  /** Alternate sides, which acts between auto-played games. */
+  readonly alternateSides: Usable;
+  /** Varied openings, for every fresh game of two bots. */
+  readonly variedOpenings: Usable;
   /** Cancel the next game of auto-play. */
   readonly cancel: Usable;
   /** The View menu's "Evaluation bar" choice, a setting of its own whoever plays. */
@@ -76,7 +78,8 @@ export function controlStates(state: ControlInputs): Controls {
     undo: usable(state.canUndo, person ? "No move of yours to undo" : "Only a person's moves can be undone"),
     retry: usable(state.failed, "Only after a bot could not move"),
     autoPlay: usable(!person, TWO_BOTS),
-    autoOptions: usable(!person && state.autoEnabled, person ? TWO_BOTS : "Turn on auto-play first"),
+    alternateSides: usable(!person && state.autoEnabled, person ? TWO_BOTS : "Turn on auto-play first"),
+    variedOpenings: usable(!person, TWO_BOTS),
     cancel: usable(state.countdown, "Only while the next game counts down"),
     showEvaluation: usable(state.networkPublished, NEEDS_NETWORK),
     analysis: usable(state.networkPublished, NEEDS_NETWORK),
