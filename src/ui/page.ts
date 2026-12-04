@@ -404,7 +404,8 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     evalView.draw(controller, analysis, evalVisible(), tooltips);
     drawAnalysis(controller, analysis, analysisOpen(), announce);
     const seatNetworks = [...new Set(seatModelIds())].filter((id) => id !== models.mainIdFor(controller.size)).map((id) => ({ name: modelName(id), state: plain(models.stateFor(id, controller.size)) }));
-    drawNetwork(plain(modelState()), controller.size, seatNetworks);
+    const mainId = models.mainIdFor(controller.size);
+    drawNetwork(plain(modelState()), controller.size, seatNetworks, mainId === null ? "Network" : modelName(mainId));
     about.sync(models.published, (id) => models.cardIfLoaded(id), (id) => cardsFailed.has(id));
     syncAddress(addressOf(controller.hash, controller.players, models.mainIdFor(controller.size)));
   }

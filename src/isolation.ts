@@ -28,6 +28,6 @@ export function searchThreads(isolated: boolean, hardwareConcurrency: number): n
  */
 export function describeIsolation(isolated: boolean, threads: number): string {
   return isolated
-    ? `Cross-origin isolated: yes (${threads} search threads).`
-    : `Cross-origin isolated: no (${threads} search thread).`;
+    ? `The network runs on ${threads} ${threads === 1 ? "thread" : "threads"}.`
+    : "The network runs on 1 thread: this browser did not allow more, so moves take longer.";
 }

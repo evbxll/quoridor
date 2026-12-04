@@ -20,12 +20,14 @@ export const leastReady = (main: ModelState, seats: readonly SeatNetwork[]): Mod
  * Draws where the networks in use stand: the chip in the top bar (the least ready of the board's main network and the
  * seats' own) and its popover, one line each, with the download progress and the retry button.
  */
-export function drawNetwork(state: ModelState, size: number, seats: readonly SeatNetwork[]): void {
+export function drawNetwork(state: ModelState, size: number, seats: readonly SeatNetwork[], mainName: string): void {
   const networkProgress = element("network-progress", HTMLProgressElement);
   const networkRetry = element("network-retry", HTMLButtonElement);
   const worst = leastReady(state, seats);
   const { chip, tone } = describeNetwork(worst, size);
-  const lines = [describeNetwork(state, size).line, ...seats.map((seat) => `${seat.name}: ${describeNetwork(seat.state, size).short}.`)].join(" ");
+  // With several networks in use each line names its own; alone, the main one is just "the network".
+  const mainLine = describeNetwork(state, size).line;
+  const lines = [seats.length === 0 ? mainLine : mainLine.replace(/^Network:/, `${mainName}:`), ...seats.map((seat) => `${seat.name}: ${describeNetwork(seat.state, size).short}.`)].join(" ");
   const text = element("network-text", HTMLElement);
   if (text.textContent !== lines) text.textContent = lines;
   // The popover's words are also the chip's blurb, so resting the pointer on it explains it without a click.
