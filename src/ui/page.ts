@@ -46,7 +46,7 @@ export interface NetworkSource {
 const SIDES = ["p1", "p2"] as const;
 const NORMAL = botOf("normal");
 /** The seats a link that names none of them, or not well, falls back to: a person against Strong, the network at 32 searches. */
-const DEFAULT_PLAYERS: Players = { p1: HUMAN, p2: botOf("strong") };
+const DEFAULT_PLAYERS: Players = { p1: HUMAN, p2: botOf("fast") };
 const describePlayer = (player: Player): string => (player === HUMAN ? "a person" : botLabel(player));
 /** The page may be about to reload once: it is not cross-origin isolated yet, and the service worker that makes it so reloads it. */
 const reloadPending = (): boolean => !window.crossOriginIsolated && "serviceWorker" in navigator;

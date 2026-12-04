@@ -27,7 +27,7 @@ describe("SeatWatch", () => {
     a.observe({ p1: HUMAN, p2: B }, 3);
     expect(a.changed).toBe(true);
     const b = new SeatWatch();
-    const net = botOf("strong");
+    const net = botOf("fast");
     b.observe({ p1: net, p2: B }, 0);
     b.observe({ p1: withModel(net, "fc-9x9-a"), p2: B }, 2);
     expect(b.changed).toBe(true);
@@ -48,7 +48,7 @@ describe("SeatWatch", () => {
 describe("drawSignature", () => {
   it("changes when a model's name arrives, so the table is drawn again with it", () => {
     const history = new GameHistory();
-    history.add({ size: 9, p1: withModel(botOf("strong"), "s9-conv-x"), p2: botOf("strong"), winner: "p1", reason: "goal", moves: ["e2"], seatChanged: false });
+    history.add({ size: 9, p1: withModel(botOf("fast"), "s9-conv-x"), p2: botOf("fast"), winner: "p1", reason: "goal", moves: ["e2"], seatChanged: false });
     const before = drawSignature(history.games);
     setModelLabel("s9-conv-x", "Conv, gen 50");
     expect(drawSignature(history.games)).not.toBe(before);

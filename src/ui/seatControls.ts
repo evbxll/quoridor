@@ -47,7 +47,7 @@ function setText(target: HTMLElement, text: string): void {
  */
 export class SeatControls {
   private human = true;
-  private preset: PresetId = "strong";
+  private preset: PresetId = "fast";
   /** The gallery model a network bot searches with; undefined is the main model. A heuristic bot has none: choosing one clears it. */
   private model: string | undefined;
   private readonly choice: HTMLSelectElement;

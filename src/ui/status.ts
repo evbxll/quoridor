@@ -2,7 +2,7 @@ import { maxPlies } from "../engine/constants";
 import { botLabel, modelName } from "./bots";
 import { type GameController, HUMAN, type Players, type Side, sideOf } from "./controller";
 
-/** A seat in words: "You" for the one person against a bot, "Player 1" for either of two people, "Player 2: Strong (neural net)" for a bot. */
+/** A seat in words: "You" for the one person against a bot, "Player 1" for either of two people, "Player 2: Fast (neural net)" for a bot. */
 export function playerName(players: Players, side: Side): string {
   const seat = players[side];
   const number = side === "p1" ? 1 : 2;

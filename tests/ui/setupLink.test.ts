@@ -5,8 +5,8 @@ import { HUMAN, type Player, type Players } from "../../src/ui/controller";
 import { keepNote, takeNote } from "../../src/ui/persistence";
 import { addressOf, FIRST_VISIT_PLAYERS, isOwnAddress, keptAfterSeat, keptAfterSwap, parseSeat, personFirst, readSetup, seatCode, seatsForLink, seatsOf, type Setup, setupText } from "../../src/ui/setupLink";
 
-const DEFAULTS: Players = { p1: HUMAN, p2: botOf("strong") };
-const SEATS: readonly Player[] = [HUMAN, ...PRESETS.map((preset) => botOf(preset.id)), withModel(botOf("max"), "s9-fpu-basic-g112")];
+const DEFAULTS: Players = { p1: HUMAN, p2: botOf("fast") };
+const SEATS: readonly Player[] = [HUMAN, ...PRESETS.map((preset) => botOf(preset.id)), withModel(botOf("strong"), "s9-fpu-basic-g112")];
 
 describe("seat codes", () => {
   it("are short", () => {
@@ -32,16 +32,16 @@ describe("other settings in an older link or a kept setup", () => {
     expect(parseSeat("h1600v")).toEqual(botOf("normal"));
     expect(parseSeat("h0")).toEqual(botOf("beginner"));
     expect(parseSeat("h100v")).toEqual(botOf("normal"));
-    expect(parseSeat("n1")).toEqual(botOf("strong"));
-    expect(parseSeat("n33")).toEqual(botOf("strong"));
-    expect(parseSeat("n64v")).toEqual(botOf("strong")); // 64/32 < 200/64
-    expect(parseSeat("n999999~some-model")).toEqual(withModel(botOf("max"), "some-model"));
+    expect(parseSeat("n1")).toEqual(botOf("fast"));
+    expect(parseSeat("n33")).toEqual(botOf("fast"));
+    expect(parseSeat("n64v")).toEqual(botOf("fast")); // 64/32 < 200/64
+    expect(parseSeat("n999999~some-model")).toEqual(withModel(botOf("strong"), "some-model"));
   });
 
   it("come back as presets from the kept setup too, and are written as presets after", () => {
     const old = "n=9&p1=h200&p2=n64v";
     const kept = readSetup(old, DEFAULTS)!;
-    expect(kept.players).toEqual({ p1: botOf("normal"), p2: botOf("strong") });
+    expect(kept.players).toEqual({ p1: botOf("normal"), p2: botOf("fast") });
     expect(setupText(kept)).toBe("n=9&p1=h100&p2=n32");
   });
 });
@@ -61,7 +61,7 @@ describe("the page's address", () => {
   });
 
   it("gives back the seats it names", () => {
-    const players: Players = { p1: withModel(botOf("max"), "s9-fpu-basic-g112"), p2: HUMAN };
+    const players: Players = { p1: withModel(botOf("strong"), "s9-fpu-basic-g112"), p2: HUMAN };
     expect(seatsOf(addressOf(game.toHash(), players))).toEqual({ seats: players, unreadable: [] });
   });
 
@@ -78,7 +78,7 @@ describe("the page's address", () => {
 });
 
 describe("the setup kept between visits", () => {
-  const players: Players = { p1: botOf("beginner"), p2: withModel(botOf("strong"), "s9-fpu-basic-g112") };
+  const players: Players = { p1: botOf("beginner"), p2: withModel(botOf("fast"), "s9-fpu-basic-g112") };
 
   it("reads back what was kept", () => {
     expect(setupText({ size: 7, players })).toBe("n=7&p1=h5v&p2=n32~s9-fpu-basic-g112");
@@ -104,7 +104,7 @@ describe("a board of 13 x 13 in links and kept setups", () => {
 
 describe("the first visit's seats", () => {
   it("are Normal against Strong, two bots", () => {
-    expect(FIRST_VISIT_PLAYERS).toEqual({ p1: botOf("normal"), p2: botOf("strong") });
+    expect(FIRST_VISIT_PLAYERS).toEqual({ p1: botOf("normal"), p2: botOf("fast") });
     expect(personFirst(FIRST_VISIT_PLAYERS)).toBe(FIRST_VISIT_PLAYERS);
   });
 
@@ -114,7 +114,7 @@ describe("the first visit's seats", () => {
 });
 
 describe("opening a link", () => {
-  const strong = botOf("strong");
+  const strong = botOf("fast");
 
   it("lets the person move first on a fresh position, and keeps a game in progress as the link has it", () => {
     const botFirst = seatsOf("#n=9&p1=n32&p2=p&m=")!;
@@ -135,16 +135,16 @@ describe("opening a link", () => {
 });
 
 describe("what the page keeps of the person's choices", () => {
-  const kept: Setup = { size: 7, players: { p1: HUMAN, p2: botOf("max") } };
+  const kept: Setup = { size: 7, players: { p1: HUMAN, p2: botOf("strong") } };
 
   it("changes one seat, or swaps them, and nothing else", () => {
-    expect(keptAfterSeat(kept, "p1", botOf("normal"))).toEqual({ size: 7, players: { p1: botOf("normal"), p2: botOf("max") } });
-    expect(keptAfterSwap(kept)).toEqual({ size: 7, players: { p1: botOf("max"), p2: HUMAN } });
+    expect(keptAfterSeat(kept, "p1", botOf("normal"))).toEqual({ size: 7, players: { p1: botOf("normal"), p2: botOf("strong") } });
+    expect(keptAfterSwap(kept)).toEqual({ size: 7, players: { p1: botOf("strong"), p2: HUMAN } });
   });
 
   it("keeps a seat the page swapped in on its own out of it: only the edited seat is taken from the controls", () => {
     // The network was off, so the page seated Normal for player 2; the person then edits player 1.
-    expect(keptAfterSeat(kept, "p1", botOf("beginner")).players.p2).toEqual(botOf("max"));
+    expect(keptAfterSeat(kept, "p1", botOf("beginner")).players.p2).toEqual(botOf("strong"));
   });
 });
 

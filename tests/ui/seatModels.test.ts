@@ -93,7 +93,7 @@ describe("SeatModels", () => {
 
 describe("a model the board does not offer", () => {
   const offered = (id: string, size: number): boolean => id !== "fc" || size === 9;
-  const strong = botOf("strong");
+  const strong = botOf("fast");
   const players = (p1: string | undefined, p2: string | undefined): Players => ({ p1: withModel(strong, p1), p2: withModel(strong, p2) });
 
   it("is not kept by a seat: only a model offered at the size stays", () => {

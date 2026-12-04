@@ -16,7 +16,7 @@ export interface Bot {
   readonly model?: string;
 }
 
-export type PresetId = "beginner" | "normal" | "strong" | "max";
+export type PresetId = "beginner" | "normal" | "fast" | "strong";
 
 export interface Preset extends Bot {
   readonly id: PresetId;
@@ -70,7 +70,7 @@ export const engineName = (engine: EngineKind): string => (engine === "network" 
 
 /**
  * The bot's name wherever the page shows one, with its engine so that it reads at a glance: "Normal (heuristic)",
- * "Strong (neural net)", "Custom (neural net)". The level is its preset's, or Custom when it matches none.
+ * "Fast (neural net)", "Custom (neural net)". The level is its preset's, or Custom when it matches none.
  */
 export const botLabel = (bot: Bot): string => `${presetOf(bot)?.label ?? "Custom"} (${engineName(bot.engine)})`;
 

@@ -5,7 +5,7 @@ const NUMBER: Readonly<Record<Side, number>> = { p1: 1, p2: 2 };
 
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
-/** A bot in words for a blurb: "Strong (neural net), 32 simulations"; a gallery model is named after: "Strong (neural net), 32 simulations, Conv, gen 50". */
+/** A bot in words for a blurb: "Fast (neural net), 32 simulations"; a gallery model is named after: "Fast (neural net), 32 simulations, Conv, gen 50". */
 export function botKind(bot: Bot): string {
   const model = bot.engine === "network" && bot.model !== undefined ? `, ${modelName(bot.model)}` : "";
   return `${botLabel(bot)}, ${plural(bot.simulations, "simulation")}${model}`;

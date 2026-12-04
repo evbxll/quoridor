@@ -8,7 +8,7 @@ import { GameState } from "../../src/engine/state";
 import { GameController, HUMAN, isOfferedSize, type Players, type SearchPort, SPEEDS, type Speed } from "../../src/ui/controller";
 import { botOf } from "../../src/ui/bots";
 
-const [BEGINNER, NORMAL, STRONG, MAX] = [botOf("beginner"), botOf("normal"), botOf("strong"), botOf("max")];
+const [BEGINNER, NORMAL, STRONG, MAX] = [botOf("beginner"), botOf("normal"), botOf("fast"), botOf("strong")];
 
 const result = (move: string, value = 0): SearchResponse => ({ type: "result", id: 0, move, moves: [move], visits: [1], value, principalVariation: [move] });
 

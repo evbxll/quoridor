@@ -62,7 +62,7 @@ export function seatsOf(hash: string): LinkSeats | null {
 }
 
 /** What a first visit with no link and no kept setup opens with: two bots, Normal against Strong. Where there is no network, Strong gives way to Normal. It is never kept as a choice. */
-export const FIRST_VISIT_PLAYERS: Players = { p1: botOf("normal"), p2: botOf("strong") };
+export const FIRST_VISIT_PLAYERS: Players = { p1: botOf("normal"), p2: botOf("fast") };
 
 /** A setup the page keeps between visits: the board size and the seats. */
 export interface Setup {

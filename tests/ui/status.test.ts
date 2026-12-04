@@ -5,7 +5,7 @@ import { GameController, HUMAN, type Players } from "../../src/ui/controller";
 import { botOf } from "../../src/ui/bots";
 import { botsArePlaying, moveRows, playerName, seatNote, statusIsMuted, statusText } from "../../src/ui/status";
 
-const [NORMAL, STRONG] = [botOf("normal"), botOf("strong")];
+const [NORMAL, STRONG] = [botOf("normal"), botOf("fast")];
 const idle = { search: () => new Promise<never>(() => {}), cancel: () => {} };
 
 function loaded(hash: string, players: Players): GameController {
@@ -17,7 +17,7 @@ function loaded(hash: string, players: Players): GameController {
 describe("playerName", () => {
   it("calls the one person You, two people by number, and a bot by number and level", () => {
     expect(playerName({ p1: HUMAN, p2: STRONG }, "p1")).toBe("You");
-    expect(playerName({ p1: HUMAN, p2: STRONG }, "p2")).toBe("Player 2: Strong (neural net)");
+    expect(playerName({ p1: HUMAN, p2: STRONG }, "p2")).toBe("Player 2: Fast (neural net)");
     expect(playerName({ p1: HUMAN, p2: HUMAN }, "p2")).toBe("Player 2");
   });
 });
@@ -35,13 +35,13 @@ describe("statusText", () => {
     const network = new GameController(idle, () => {});
     network.setNetworkReady(true);
     network.newGame(5, { p1: STRONG, p2: HUMAN });
-    expect(statusText(network, "ready")).toBe("Player 1: Strong (neural net) is thinking.");
+    expect(statusText(network, "ready")).toBe("Player 1: Fast (neural net) is thinking.");
   });
 
   it("says a network bot is waiting for the network, and where the network stands", () => {
     const controller = new GameController(idle, () => {});
     controller.newGame(5, { p1: STRONG, p2: HUMAN });
-    expect(statusText(controller, "downloading, 40%")).toBe("Player 1: Strong (neural net) is waiting for the network (downloading, 40%).");
+    expect(statusText(controller, "downloading, 40%")).toBe("Player 1: Fast (neural net) is waiting for the network (downloading, 40%).");
   });
 
   it("asks for Start before two bots play, and says when they are paused", () => {

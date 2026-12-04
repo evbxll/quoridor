@@ -7,7 +7,7 @@ import { shareLabel, toPercent } from "./evalBar";
 import { botOf } from "./bots";
 
 /** Analysis searches with the network at the Strong budget. */
-export const ANALYSIS_SIMULATIONS = botOf("strong").simulations;
+export const ANALYSIS_SIMULATIONS = botOf("fast").simulations;
 
 /** How many of the most visited moves are listed. */
 const TOP_MOVES = 3;

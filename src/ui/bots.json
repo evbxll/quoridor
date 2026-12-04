@@ -2,8 +2,8 @@
   "presets": [
     { "id": "beginner", "label": "Beginner", "engine": "heuristic", "simulations": 5, "vary": true },
     { "id": "normal", "label": "Normal", "engine": "heuristic", "simulations": 100, "vary": false },
-    { "id": "strong", "label": "Strong", "engine": "network", "simulations": 32, "vary": false },
-    { "id": "max", "label": "Max", "engine": "network", "simulations": 200, "vary": false }
+    { "id": "fast", "label": "Fast", "engine": "network", "simulations": 32, "vary": false },
+    { "id": "strong", "label": "Strong", "engine": "network", "simulations": 200, "vary": false }
   ],
   "caps": {
     "network": { "default": 800, "bySize": { "11": 400, "13": 400 } },

@@ -7,10 +7,10 @@ import { type FinishedGame, type GameRecord, GameHistory, HISTORY_KEY, playersOf
 import { seatsForLink, seatsOf } from "../../src/ui/setupLink";
 
 const NORMAL = botOf("normal");
-const STRONG = botOf("strong");
+const STRONG = botOf("fast");
 /** The bot the owner watched: the network at 32 simulations with Vary moves on, which no preset is (Custom). */
 const CUSTOM_32 = { engine: "network", simulations: 32, vary: true } as const;
-const DEFAULTS: Players = { p1: HUMAN, p2: botOf("strong") };
+const DEFAULTS: Players = { p1: HUMAN, p2: botOf("fast") };
 
 const finished = (p1: FinishedGame["p1"], p2: FinishedGame["p2"]): FinishedGame => ({ size: 9, p1, p2, winner: "p2", reason: "goal", moves: ["e2", "e8", "e3"], seatChanged: false });
 
@@ -44,7 +44,7 @@ describe("the link that opens a recorded game", () => {
   });
 
   it("keeps a person where a person sat, on either side, and a bot's model", () => {
-    const model = withModel(botOf("max"), "fc-9x9-a");
+    const model = withModel(botOf("strong"), "fc-9x9-a");
     const history = new GameHistory();
     expect(restored(history.add(finished(HUMAN, CUSTOM_32)))).toEqual({ p1: HUMAN, p2: STRONG });
     expect(restored(history.add(finished(model, HUMAN)))).toEqual({ p1: model, p2: HUMAN });
@@ -104,8 +104,8 @@ describe("stored rows and the link", () => {
     const [on9, on11] = saved([row({ p1: big, p2: odd }), row({ id: 2, size: 11, p1: big, p2: { kind: "human" } })]);
     expect(on9!.p1).toEqual(big);
     expect(on9!.p2).toEqual(odd);
-    expect(restored(on9!)).toEqual({ p1: botOf("max"), p2: NORMAL });
-    expect(restored(on11!)).toEqual({ p1: botOf("max"), p2: HUMAN });
+    expect(restored(on9!)).toEqual({ p1: botOf("strong"), p2: NORMAL });
+    expect(restored(on11!)).toEqual({ p1: botOf("strong"), p2: HUMAN });
   });
 
   it("drops rows with a seat missing or hostile instead of putting them in a link", () => {

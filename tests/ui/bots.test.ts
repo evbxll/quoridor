@@ -21,8 +21,8 @@ describe("presets", () => {
     expect(PRESETS.map((p) => [p.id, p.label, p.engine, p.simulations, p.vary])).toEqual([
       ["beginner", "Beginner", "heuristic", 5, true],
       ["normal", "Normal", "heuristic", 100, false],
-      ["strong", "Strong", "network", 32, false],
-      ["max", "Max", "network", 200, false],
+      ["fast", "Fast", "network", 32, false],
+      ["strong", "Strong", "network", 200, false],
     ]);
   });
 
@@ -56,10 +56,10 @@ describe("presets", () => {
 
 describe("a bot's name", () => {
   const normal = botOf("normal");
-  const strong = botOf("strong");
+  const strong = botOf("fast");
 
-  it("is its preset's level and its engine: Beginner/Normal (heuristic), Strong/Max (neural net)", () => {
-    expect(PRESETS.map(botLabel)).toEqual(["Beginner (heuristic)", "Normal (heuristic)", "Strong (neural net)", "Max (neural net)"]);
+  it("is its preset's level and its engine: Beginner/Normal (heuristic), Strong/Strong (neural net)", () => {
+    expect(PRESETS.map(botLabel)).toEqual(["Beginner (heuristic)", "Normal (heuristic)", "Fast (neural net)", "Strong (neural net)"]);
     expect(engineName("heuristic")).toBe("heuristic");
     expect(engineName("network")).toBe("neural net");
   });
@@ -80,7 +80,7 @@ describe("a bot's name", () => {
   });
 
   it("does not depend on the model, which is chosen apart from the level", () => {
-    expect(botLabel(withModel(strong, "some-gallery-model"))).toBe("Strong (neural net)");
+    expect(botLabel(withModel(strong, "some-gallery-model"))).toBe("Fast (neural net)");
     expect(botLabel(withModel({ ...strong, simulations: 64 }, "some-gallery-model"))).toBe("Custom (neural net)");
   });
 
@@ -92,7 +92,7 @@ describe("a bot's name", () => {
       { ...strong, vary: true },
       { ...strong, vary: false },
     ].map(botLabel);
-    expect(names).toEqual(["Custom (neural net)", "Max (neural net)", "Strong (neural net)", "Custom (neural net)", "Strong (neural net)"]);
+    expect(names).toEqual(["Custom (neural net)", "Strong (neural net)", "Fast (neural net)", "Custom (neural net)", "Fast (neural net)"]);
     expect([5, 1, 5].map((simulations) => botLabel({ engine: "heuristic", simulations, vary: true }))).toEqual(["Beginner (heuristic)", "Custom (heuristic)", "Beginner (heuristic)"]);
   });
 });
@@ -109,12 +109,12 @@ describe("move choice", () => {
     expect(NETWORK_VARY_MIN_VISIT_SHARE).toBe(0.5);
     expect(minVisitShareOf(botOf("beginner"))).toBe(0);
     expect(minVisitShareOf({ engine: "heuristic", simulations: 1600, vary: true })).toBe(0);
-    for (const id of ["normal", "strong", "max"] as const) expect(minVisitShareOf(botOf(id))).toBe(0);
+    for (const id of ["normal", "fast", "strong"] as const) expect(minVisitShareOf(botOf(id))).toBe(0);
   });
 
   it("samples at temperature 1 when moves vary and plays the most visited at 0 otherwise", () => {
     expect(temperatureOf(botOf("beginner"))).toBe(1);
     expect(temperatureOf(botOf("normal"))).toBe(0);
-    expect(temperatureOf({ ...botOf("max"), vary: true })).toBe(1);
+    expect(temperatureOf({ ...botOf("strong"), vary: true })).toBe(1);
   });
 });

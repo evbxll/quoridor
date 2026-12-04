@@ -88,7 +88,7 @@ describe("what a seat says about its model", () => {
 });
 
 describe("a bot's model in its identity", () => {
-  const strong = botOf("strong");
+  const strong = botOf("fast");
 
   it("makes two bots with different models different bots, and no model the main model", () => {
     expect(sameBot(strong, withModel(strong, undefined))).toBe(true);
@@ -99,8 +99,8 @@ describe("a bot's model in its identity", () => {
 
   it("keeps the preset's name with any model, and names the model in the summary", () => {
     const other = withModel(strong, "test-older");
-    expect(presetOf(other)?.id).toBe("strong");
-    expect(botLabel(other)).toBe("Strong (neural net)");
+    expect(presetOf(other)?.id).toBe("fast");
+    expect(botLabel(other)).toBe("Fast (neural net)");
     expect(botSummary(strong)).toBe("32 searches a move");
     setModelLabel("test-older", "Conv, gen 50");
     expect(modelName("test-older")).toBe("Conv, gen 50");

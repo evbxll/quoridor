@@ -3,13 +3,13 @@ import { botOf, type Bot } from "../../src/ui/bots";
 import { HUMAN } from "../../src/ui/controller";
 import { barBlurb, botKind, markerBlurb, type BarInput, type MarkerInput } from "../../src/ui/evalTip";
 
-const marker = (over: Partial<MarkerInput>): MarkerInput => ({ side: "p2", seat: botOf("strong"), p1Percent: 59, source: { move: 14, bot: botOf("strong") }, viewingPast: false, ...over });
+const marker = (over: Partial<MarkerInput>): MarkerInput => ({ side: "p2", seat: botOf("fast"), p1Percent: 59, source: { move: 14, bot: botOf("fast") }, viewingPast: false, ...over });
 const bar = (over: Partial<BarInput>): BarInput => ({ percent: 62, stale: false, unavailable: false, failed: false, ply: 14, moves: 14, simulations: 32, ...over });
 
 describe("a marker's blurb", () => {
   it("names the bot, its kind and simulations, and gives both players' numbers", () => {
     expect(markerBlurb(marker({}))).toBe(
-      "Player 2, Strong (neural net), 32 simulations, rated the position at 41% for Player 2 (59% for Player 1) when it searched for its move 14, before playing it.",
+      "Player 2, Fast (neural net), 32 simulations, rated the position at 41% for Player 2 (59% for Player 1) when it searched for its move 14, before playing it.",
     );
   });
 
@@ -40,15 +40,15 @@ describe("a marker's blurb", () => {
 
   it("names the bot that made the reading when the seat has changed hands", () => {
     expect(markerBlurb(marker({ seat: botOf("normal") }))).toBe(
-      "Player 2's previous bot, Strong (neural net), 32 simulations, rated the position at 41% for Player 2 (59% for Player 1) when it searched for its move 14, before playing it. Player 2 is now a bot: Normal (heuristic), 100 simulations.",
+      "Player 2's previous bot, Fast (neural net), 32 simulations, rated the position at 41% for Player 2 (59% for Player 1) when it searched for its move 14, before playing it. Player 2 is now a bot: Normal (heuristic), 100 simulations.",
     );
-    expect(markerBlurb(marker({ seat: botOf("beginner"), source: { move: 8, bot: botOf("strong") } }))).toContain("Player 2's previous bot, Strong (neural net), 32 simulations, rated");
+    expect(markerBlurb(marker({ seat: botOf("beginner"), source: { move: 8, bot: botOf("fast") } }))).toContain("Player 2's previous bot, Fast (neural net), 32 simulations, rated");
   });
 
   it("says a person has no reading, and credits an earlier bot's reading", () => {
     expect(markerBlurb(marker({ seat: HUMAN, p1Percent: null, source: null }))).toBe("No reading: Player 2 is a person, not a bot.");
     expect(markerBlurb(marker({ seat: HUMAN }))).toBe(
-      "Player 2's previous bot, Strong (neural net), 32 simulations, rated the position at 41% for Player 2 (59% for Player 1) when it searched for its move 14, before playing it. Player 2 is now a person.",
+      "Player 2's previous bot, Fast (neural net), 32 simulations, rated the position at 41% for Player 2 (59% for Player 1) when it searched for its move 14, before playing it. Player 2 is now a person.",
     );
   });
 });
