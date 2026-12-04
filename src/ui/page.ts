@@ -6,6 +6,7 @@ import { liveAnnouncer } from "./announce";
 import { botLabel, botOf, capFor, capitalized, modelName, setModelLabel } from "./bots";
 import { closePopoverOnEscapeOrOutside, element, onPress, openWhereItFits } from "./dom";
 import { AutoControls } from "./autoControls";
+import { type Controls, controlStates } from "./controlRules";
 import { type AutoHost, AutoPlay } from "./autoplay";
 import { GamesCard } from "./gamesCard";
 import { SeatWatch } from "./seatWatch";
@@ -20,7 +21,6 @@ import { addressOf, FIRST_VISIT_PLAYERS, isOwnAddress, keptAfterSeat, keptAfterS
 import { cellAt, wallAt } from "./geometry";
 import { WallPreview } from "./pointer";
 import { Tooltips } from "./tooltip";
-import { visibleControls } from "./visibility";
 import { SeatControls, type SeatContext, type ModelsView } from "./seatControls";
 import { dropUnplayable, droppedSentence, SeatModels, setSeatPlayers } from "./seatModels";
 import { supportsSize } from "../model/card";
@@ -55,7 +55,7 @@ const reloadPending = (): boolean => !window.crossOriginIsolated && "serviceWork
 export function startPage(port: SearchPort, network: NetworkSource): GameController {
   const board = element("board", SVGSVGElement);
   const sizeSelect = element("size", HTMLSelectElement);
-  const speedSelect = element("speed", HTMLSelectElement);
+  const speedGroup = element("speed", HTMLElement);
   const statusLine = element("status", HTMLElement);
   const retryButton = element("retry", HTMLButtonElement);
   const undoButton = element("undo", HTMLButtonElement);
@@ -176,8 +176,21 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   };
   /** False once the model index is read and publishes no network at any size; true while that is not known yet. */
   const networkPublished = (): boolean => models.publishesAny !== false;
-  /** The evaluation is shown: a network is published, and either two bots play or the viewer left "Evaluation bar" on in the View menu. */
-  const controlsNow = () => visibleControls(controller.players, { networkPublished: networkPublished(), showEvaluation: showEval.checked, gameOver: controller.result !== null });
+  /** Which game controls can be used now, and whether the evaluation is shown. */
+  const controlsNow = (): Controls =>
+    controlStates({
+      players: controller.players,
+      networkPublished: networkPublished(),
+      showEvaluation: showEval.checked,
+      gameOver: controller.result !== null,
+      running: controller.running,
+      started: controller.moves.length > 0,
+      canStep: controller.canStep,
+      canUndo: controller.canUndo,
+      failed: controller.error !== null,
+      autoEnabled: autoplay.enabled,
+      countdown: autoplay.countdown !== null,
+    });
   const evalVisible = (): boolean => controlsNow().evalBar;
   const analysisOpen = (): boolean => networkPublished() && analysisToggle.checked;
   // Readings cost searches: they are made only for the eval bar or the Analysis list, when one of them is showing.
@@ -219,7 +232,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     start: () => controller.start(),
   };
   const autoplay = new AutoPlay(autoHost, Math.random, () => render());
-  const autoControls = new AutoControls(autoplay, () => toggleButton.focus());
+  const autoControls = new AutoControls(autoplay);
 
   /** Opens a game from the Games card as its link would: both players as they were, at its end, with nothing playing. */
   function openRecord(record: GameRecord): void {
@@ -244,7 +257,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     setSeatPlayers(controller, { ...controller.players, [side]: controls[side].player }, syncSeatModels);
     keep(keptAfterSeat(kept, side, controls[side].player));
     render();
-    if (hadHuman !== controller.hasHuman) announce(controller.hasHuman ? `${announcement ?? ""} Undo and How to move are shown; Start is hidden.`.trim() : "Both players are bots: press Start to watch.");
+    if (hadHuman !== controller.hasHuman) announce(controller.hasHuman ? `${announcement ?? ""} Undo and How to move are on; Start, Step and Speed are off.`.trim() : "Both players are bots: press Start to watch.");
     else if (announcement !== null) announce(announcement);
   };
   const retryModel = (id: string): void => {
@@ -341,7 +354,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     if (countdown !== null) sentences.push(countdown);
     if (sentences.length > 0) announce(sentences.join(" "));
     drawSeats(state, controller, analysis.viewingPast, controls, networkShort);
-    drawControls(controlsNow(), controller, autoplay.countdown !== null);
+    drawControls(controlsNow(), controller);
     games.draw();
     autoControls.draw();
     movesView.draw(controller, analysis);
@@ -561,9 +574,9 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     }
   });
   onPress(stepButton, () => controller.step());
-  speedSelect.addEventListener("change", () => controller.setSpeed(speedSelect.value as Speed));
+  speedGroup.addEventListener("change", (event) => controller.setSpeed((event.target as HTMLInputElement).value as Speed));
   onPress(undoButton, () => controller.undo());
-  retryButton.addEventListener("click", () => controller.retry());
+  onPress(retryButton, () => controller.retry());
   analysisToggle.addEventListener("change", () => analysis.update());
   onPress(element("step-live", HTMLButtonElement), () => analysis.goTo(controller.moves.length));
   // Left and Right step through the game from the move list and its buttons; Home and End jump to the ends.

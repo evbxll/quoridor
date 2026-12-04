@@ -140,7 +140,7 @@ select {
    window's height leaves once the header, the status line and the controls are counted (--chrome), so all of them fit
    on the first screen; it never goes under 280px, so a very short window scrolls instead of shrinking the board away. */
 .layout {
-  --chrome: calc(110px + 13rem); /* 318px at 16px text; grows with the text, as the status line and controls do */
+  --chrome: calc(190px + 13rem); /* 398px at 16px text; grows with the text, as the status line and controls do */
   --board-h: max(280px, calc(100vh - var(--chrome)));
   display: flex; flex-direction: column; gap: 16px;
   max-width: 1440px; margin: 0 auto; padding: 6px 16px 24px;
@@ -157,7 +157,7 @@ select {
 .board:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 10px; }
 .board:focus:not(:focus-visible) { outline: none; } /* a click focuses the board too; only keyboard focus is outlined */
 .board.can-click { cursor: pointer; }
-/* Focus lands here when Retry goes away; it is not a control, so it draws no ring. */
+/* Focus lands here after a game is opened from the Games card; it is not a control, so it draws no ring. */
 .status:focus { outline: none; }
 /* Two lines of room, three in a narrow column: the game controls follow the status line, so a longer status must not push them down. */
 .status { margin: 0; width: 100%; min-height: 2.9em; max-width: 60ch; font-size: 1rem; font-weight: 600; text-align: center; }
@@ -167,24 +167,38 @@ select {
   }
 }
 
-/* The game controls, right under the board: the View menu, the board size and New game, then Start, Step and Speed
-   (or Undo for a person). In a narrow card Start takes a line of its own; in a wider one the three share a line. */
+/* The game controls, right under the board: the View menu, the board size, New game and Copy link; Start with Step,
+   Undo and Retry; Speed with the auto-play countdown and Cancel; then the auto-play choices. Every control is always
+   there, greyed out when it cannot be used, so nothing appears or moves when the seats or the game change. In a narrow
+   card Start takes a line of its own; in a wider one it shares its line with Step, Undo and Retry. */
 .game { container-type: inline-size; display: flex; flex-direction: column; gap: 8px; }
 .game .row { min-height: 36px; }
 .play-row { display: flex; flex-direction: column; gap: 8px; }
-.bot-controls { display: flex; flex-direction: column; gap: 8px; }
-.person-controls { align-self: start; }
 /* Start, Pause and Resume is the main control of a bot game: large, on one line, at one size whatever it says, so nothing beside or below it moves. */
 .run { width: 100%; height: 3.25rem; padding: 0 14px; font-size: 1.125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* One column: by the card's width. Two columns: only on a window wide and tall enough that the board's column always
    has that width, so the reserved height (--chrome) knows which of the two the controls are. */
 @media (max-width: 899px), (min-width: 60em) and (min-height: 42em) {
   @container (min-width: 27.5rem) {
-    .bot-controls { flex-direction: row; align-items: center; }
+    .play-row { flex-direction: row; align-items: center; }
     .run { flex: 1 1 auto; width: auto; height: 2.75rem; }
     .step-row { flex: none; flex-wrap: nowrap; }
   }
 }
+.game label.check:has(input:disabled) { color: var(--muted); }
+/* Speed: one segmented control, a radio group (the arrow keys move the choice); the chosen speed is filled. */
+.segmented { display: inline-flex; border: 1px solid var(--muted); border-radius: 8px; overflow: hidden; }
+.segmented label { position: relative; display: grid; place-items: center; min-height: 32px; padding: 0 10px; font-size: 0.875rem; cursor: pointer; }
+.segmented label + label { border-left: 1px solid var(--muted); }
+.segmented input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.segmented label:has(input:checked) { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.segmented:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; overflow: visible; }
+.segmented:has(input:disabled) { opacity: .5; border-style: dashed; }
+.segmented label:has(input:disabled) { cursor: default; }
+/* The countdown line takes the room left on Speed's line and never wraps, so the card's height does not change when it fills. */
+.auto-line { flex: 1 1 0; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.speed-row button { padding: 4px 10px; }
+.game .auto { min-height: 28px; gap: 0 16px; }
 /* The View menu's choices open in a popover out of the page's flow, upward over the board, so opening it moves nothing and it never runs off the bottom of the window. */
 .view { position: relative; }
 .view > summary { cursor: pointer; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--muted); font-size: 0.875rem; }
@@ -196,7 +210,6 @@ select {
 }
 /* With no room above (the controls at the top of the window), it opens downward instead. */
 .view.below .view-pop { bottom: auto; top: calc(100% + 6px); }
-.view-pop .hint { padding-left: 24px; margin-bottom: 4px; }
 .view-pop label:has(input:disabled) { color: var(--muted); }
 
 .side { container: side / inline-size; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -212,7 +225,7 @@ select {
   .layout {
     /* Everything in the window but the board: the header above the column, the status line, the controls (Start on a
        line of its own here) and a margin. Measured at 16px and 24px text: paddings and gaps stay, the rest grows with the text. */
-    --chrome: calc(40px + 16.375rem);
+    --chrome: calc(120px + 16.375rem);
     --board-w: calc(100vw - 48px - 28px - 360px - 64px - 20px); /* page padding, gap, the side column's least width, the eval bar, a scroll bar */
     gap: 24px; padding: 8px 24px 32px;
   }
@@ -224,9 +237,9 @@ select {
 @media (min-width: 900px) and (min-height: 37em) {
   .play { position: sticky; top: 8px; }
 }
-/* A large window: Start, Step and Speed share one line, so less height is reserved. */
+/* A large window: Start, Step, Undo and Retry share one line, so less height is reserved. */
 @media (min-width: 900px) and (min-width: 60em) and (min-height: 42em) {
-  .layout { --chrome: calc(124px + 7.875rem); }
+  .layout { --chrome: calc(204px + 7.875rem); }
 }
 
 /* Eval bar: player 1's share rises from the bottom (player 1's side of the board) in a
@@ -292,22 +305,23 @@ select {
 .seat-body select { width: 100%; }
 .seat-note { margin: 0; min-height: 1.45em; color: var(--muted); font-size: 0.875rem; }
 .seat.thinking .seat-note { color: var(--text); font-weight: 600; }
-/* A bot's settings, all in view: the simulations slider, the time a move, the time on this device and Vary moves. The time keeps two lines of room, so dragging the slider moves nothing. */
+/* A bot's settings, all in view: the simulations with their value and the time a move on one line, the slider under it,
+   then Vary moves with the time on this device beside it. Each keeps its line, so dragging the slider moves nothing. */
 .bot-settings { display: flex; flex-direction: column; gap: 6px; }
 .seat-body select.player { font-weight: 600; }
 .field { display: flex; flex-direction: column; gap: 2px; font-size: 0.875rem; color: var(--muted); }
 .field select { color: var(--text); font-size: 0.875rem; width: 100%; }
-.sims-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 0.875rem; }
-.sims-label { flex: 0 0 100%; }
-.sims-row input[type="range"] { flex: 1 1 auto; min-width: 0; height: 24px; margin: 0; accent-color: var(--accent); }
-.sims-row output { flex: none; width: 4.2ch; text-align: right; color: var(--text); font-size: 0.9375rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.sims-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 0.875rem; }
+.sims-label { flex: 1 1 auto; }
+.sims-row output { order: 1; flex: none; color: var(--text); font-size: 0.9375rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.sims-row .estimate { order: 2; flex: none; white-space: nowrap; }
+.sims-row input[type="range"] { order: 3; flex: 0 0 100%; min-width: 0; height: 24px; margin: 0; accent-color: var(--accent); }
 .check { display: flex; align-items: center; gap: 6px; min-height: 28px; font-size: 0.875rem; }
 .check input { width: 18px; height: 18px; margin: 0; }
-.check .seat-hint { margin-left: 4px; }
-.check:has(> .seat-hint) { flex-wrap: wrap; } /* in a narrow seat the note goes under the box instead of squeezing both into columns */
+/* One line whatever the time says, so a seat's first move does not push the cards below it down. */
+.vary-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vary-row .measured { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seat-hint { margin: 0; color: var(--muted); font-size: 0.875rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
-.seat-hint.estimate { min-height: 2.7em; }
-.seat-hint.measured { min-height: 1.35em; }
 .seat-hint.strength { min-height: 1.35em; }
 /* The Model select appears only when more than one model is published; its notes take the room they need, and the Players card grows to hold them. */
 .model-box { display: flex; flex-direction: column; gap: 4px; }
@@ -346,14 +360,6 @@ select {
 .moves li > * { justify-self: start; }
 .moves li button { border: none; background: none; padding: 0 6px; margin-left: -6px; border-radius: 6px; min-height: 24px; min-width: 28px; }
 .moves .latest { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-
-/* Automatic games, a card of its own while two bots play: the countdown line keeps its room when idle, so nothing below it moves. */
-.auto { display: flex; flex-direction: column; gap: 4px; }
-.auto-options { display: flex; flex-wrap: wrap; gap: 0 16px; padding-left: 24px; }
-.auto-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
-.auto-line { font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.auto-status button { min-height: 28px; }
-.auto-status button.off { visibility: hidden; }
 
 /* The Games card grows with its rows: no box scrolls inside it. It sits below the game controls, so nothing that matters moves.
    The latest games show first; the rest are a button away. In a narrow card each game is a short block of lines;
@@ -430,25 +436,23 @@ button.theme-toggle svg { width: 20px; height: 20px; stroke-linecap: round; }
 .net-dot[data-tone="busy"] { background: var(--busy); }
 .net-dot[data-tone="bad"] { background: var(--bad); }
 
-/* Narrow windows: one header line, with the chip narrower and the buttons tighter, so the theme button fits beside them. */
+/* Narrow windows: one header line, with the chip narrower and the theme button tighter, so it fits beside them. */
 @media (max-width: 820px) {
   .topbar { padding: 10px 16px 2px; }
   .topbar-end { flex-wrap: wrap; justify-content: flex-end; }
   .network summary { width: 140px; }
-  .topbar-end button.quiet { padding: 4px 6px; }
   .topbar-end .theme-toggle { width: 32px; }
   .network-pop { right: 16px; }
 }
 
-/* Very narrow phones: the title and the theme button share the first line, the chip and Copy link the second. */
+/* Very narrow phones: the title and the theme button share the first line, the chip and Retry download the second. */
 @media (max-width: 379px) {
   .topbar { flex-wrap: wrap; gap: 2px 8px; padding-top: 6px; }
   .topbar-end { display: contents; }
   .topbar h1 { flex: 1 1 calc(100% - 44px); min-width: 0; order: 0; } /* fills the first line beside the theme button, so the chip starts the second */
   .topbar-end .theme-toggle { order: 1; width: 28px; height: 28px; }
   .network { order: 2; }
-  #copy { order: 3; }
-  #network-retry { order: 4; }
+  #network-retry { order: 3; }
 }
 
 /* Board (SVG). Pointer events are resolved by geometry on the svg itself. */

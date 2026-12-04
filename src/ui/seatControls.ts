@@ -1,6 +1,6 @@
 import type { ModelCard } from "../model/card";
 import type { ModelState } from "../model/manager";
-import { type Bot, botLabel, botOf, botSummary, describeEstimate, fitTo, formatMs, PRESETS, sameBot, stepsFor, timeKeyFor, withModel } from "./bots";
+import { type Bot, botLabel, botOf, botSummary, describeEstimate, fitTo, formatMs, PRESETS, sameBot, shortEstimate, stepsFor, timeKeyFor, withModel } from "./bots";
 import { HUMAN, type MoveTime, type Player, type Side } from "./controller";
 import { playableModel } from "./seatModels";
 import { choiceOf, CUSTOM, ENGINE_GROUPS, seatAfterChoice } from "./seatChoice";
@@ -50,7 +50,8 @@ function setText(target: HTMLElement, text: string): void {
  * or a neural-network level (Strong, Max). A bot whose settings match no preset is shown as "Custom (engine)" in
  * the select, as a disabled entry that is there only while it is Custom. Dragging the simulations is the way to make it so.
  * A network bot has a Network select when more than one network is published. Always shown under it: the simulations
- * slider with its value, one line on the time a move, the seat's latest time on this device, and "Vary moves". The page reads the
+ * slider with its value and the time a move ("~14 ms/move", the full sentence as its tooltip), then "Vary moves" with the seat's
+ * latest time on this device beside it. The page reads the
  * seat with `player`. `onEdit` is called after each change, with a sentence to announce or null when the
  * control already announces itself (the slider); the page applies the change to the game at once.
  */
@@ -72,7 +73,7 @@ export class SeatControls {
   private readonly slider: HTMLInputElement;
   private readonly value: HTMLOutputElement;
   private readonly estimate: HTMLElement;
-  /** The seat's latest move time on this device: a line of its own, kept when empty, so the first move of a game moves nothing below it. */
+  /** The seat's latest move time on this device, beside Vary moves, so the first move of a game moves nothing below it. */
   private readonly measured: HTMLElement;
   private readonly vary: HTMLInputElement;
   private readonly modelBox: HTMLElement;
@@ -118,9 +119,9 @@ export class SeatControls {
     this.strength = make("p", this.settings, { id: id("strength"), className: "seat-hint strength" });
     this.choice.setAttribute("aria-describedby", this.strength.id);
 
-    // The simulations slider is always in view, so that its label says how to customise a bot without opening anything.
+    // The simulations slider is always in view; its value and the time a move sit on the line above it.
     const simulations = make("div", this.settings, { className: "sims-row" });
-    make("label", simulations, { htmlFor: id("sims"), className: "sims-label", textContent: "Simulations — drag to customise" });
+    make("label", simulations, { htmlFor: id("sims"), className: "sims-label", textContent: "Simulations" });
     this.slider = make("input", simulations, { id: id("sims") });
     this.slider.type = "range";
     this.slider.step = "1";
@@ -129,15 +130,16 @@ export class SeatControls {
     this.value.htmlFor = this.slider.id;
     // The slider's aria-valuetext says the value; an output is a live region and would say it again.
     this.value.setAttribute("aria-hidden", "true");
-    this.estimate = make("p", this.settings, { id: id("estimate"), className: "seat-hint estimate" });
-    this.measured = make("p", this.settings, { id: id("measured"), className: "seat-hint measured" });
-    this.slider.setAttribute("aria-describedby", `${this.estimate.id} ${this.measured.id}`);
-    const varyLabel = make("label", this.settings, { className: "check" });
+    this.estimate = make("span", simulations, { id: id("estimate"), className: "seat-hint estimate" });
+    const varyRow = make("div", this.settings, { className: "vary-row" });
+    const varyLabel = make("label", varyRow, { className: "check" });
+    varyLabel.title = "So games differ";
     this.vary = make("input", varyLabel, { id: id("vary") });
     this.vary.type = "checkbox";
     varyLabel.append(" Vary moves");
-    const varyNote = make("span", varyLabel, { id: id("vary-note"), className: "seat-hint", textContent: "so games differ" });
-    this.vary.setAttribute("aria-describedby", varyNote.id);
+    this.measured = make("span", varyRow, { id: id("measured"), className: "seat-hint measured" });
+    this.measured.title = "The latest move on this device";
+    this.slider.setAttribute("aria-describedby", `${this.estimate.id} ${this.measured.id}`);
 
     /** Applies a change to the bot; `remember` keeps its simulations as the person's choice. */
     const edit = (bot: Bot, announce: boolean, remember: boolean): void => {
@@ -237,8 +239,10 @@ export class SeatControls {
     setText(this.value, bot.simulations.toLocaleString("en-US"));
 
     const timeKey = timeKeyFor(bot, this.model, mainModel, (id) => models.card(id));
-    const here = moveTime !== null && moveTime.size === size && sameBot(moveTime.bot, withModel(bot, this.model)) ? `On this device: ${formatMs(moveTime.ms)}.` : "";
-    setText(this.estimate, describeEstimate(bot, size, timeKey));
+    const here = moveTime !== null && moveTime.size === size && sameBot(moveTime.bot, withModel(bot, this.model)) ? `Here: ${formatMs(moveTime.ms)}` : "";
+    setText(this.estimate, shortEstimate(bot, size, timeKey));
+    const detail = describeEstimate(bot, size, timeKey);
+    if (this.estimate.title !== detail) this.estimate.title = detail;
     setText(this.measured, here);
     if (this.vary.checked !== bot.vary) this.vary.checked = bot.vary;
     const rated = bot.engine === "network" ? (this.model ?? models.mainId) : null;

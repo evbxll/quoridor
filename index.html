@@ -31,7 +31,6 @@
             <p id="isolation" class="hint"></p>
           </div>
         </details>
-        <button id="copy" class="quiet" type="button" title="The link holds the players and the moves">Copy link</button>
         <button id="theme" class="icon theme-toggle" type="button" aria-label="Switch theme">
           <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
           <svg class="moon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
@@ -67,10 +66,8 @@
               <details id="view" class="view">
                 <summary>View</summary>
                 <div id="view-pop" class="view-pop" role="group" aria-label="View options">
-                  <label class="check"><input id="show-eval" type="checkbox" checked aria-describedby="show-eval-note" /> Evaluation bar</label>
-                  <p id="show-eval-note" class="hint"></p>
-                  <label class="check"><input id="analysis-toggle" type="checkbox" aria-describedby="analysis-off" /> Best moves, under the move list</label>
-                  <p id="analysis-off" class="hint" hidden>Best moves need the network.</p>
+                  <label class="check"><input id="show-eval" type="checkbox" checked /> Evaluation bar</label>
+                  <label class="check"><input id="analysis-toggle" type="checkbox" /> Best moves, under the move list</label>
                 </div>
               </details>
               <label class="inline">Board
@@ -83,28 +80,32 @@
                 </select>
               </label>
               <button id="new" type="button">New game</button>
+              <button id="copy" type="button" title="The link holds the players and the moves">Copy link</button>
             </div>
+            <!-- Every control is always here; one that cannot be used now is greyed out, with the reason as its tooltip. -->
             <div class="play-row">
-              <div id="bot-controls" class="bot-controls" role="group" aria-label="Bot game controls">
-                <button id="toggle" class="primary run" type="button">Start</button>
-                <div class="row step-row">
-                  <button id="step" type="button">Step</button>
-                  <label class="inline">Speed
-                    <select id="speed">
-                      <option value="slow">Slow</option>
-                      <option value="normal" selected>Normal</option>
-                      <option value="fast">Fast</option>
-                      <option value="instant">Instant</option>
-                    </select>
-                  </label>
-                </div>
-              </div>
-              <div id="person-controls" class="person-controls">
+              <button id="toggle" class="primary run" type="button">Start</button>
+              <div class="row step-row">
+                <button id="step" type="button">Step</button>
                 <button id="undo" type="button">Undo</button>
-              </div>
-              <div id="retry-row" class="row" hidden>
                 <button id="retry" type="button">Retry</button>
               </div>
+            </div>
+            <div class="row speed-row">
+              <span id="speed-label">Speed</span>
+              <div id="speed" class="segmented" role="radiogroup" aria-labelledby="speed-label">
+                <label><input type="radio" name="speed" value="slow" />Slow</label>
+                <label><input type="radio" name="speed" value="normal" checked />Normal</label>
+                <label><input type="radio" name="speed" value="fast" />Fast</label>
+                <label><input type="radio" name="speed" value="instant" />Instant</label>
+              </div>
+              <span id="auto-line" class="auto-line"></span>
+              <button id="auto-cancel" type="button" aria-describedby="auto-line">Cancel</button>
+            </div>
+            <div id="auto" class="row auto" role="group" aria-label="Automatic games">
+              <label class="check" data-help="Play the next game by itself, up to 100 games"><input id="auto-on" type="checkbox" checked /> Auto-play</label>
+              <label class="check" data-help="Swap sides each game: player 1 moves first, which is an edge"><input id="auto-swap" type="checkbox" checked /> Swap sides</label>
+              <label class="check" data-help="Each game starts with 4 random pawn moves"><input id="auto-opening" type="checkbox" checked /> Varied openings</label>
             </div>
           </section>
         </div>
@@ -155,28 +156,14 @@
             <p id="viewing" class="viewing"></p>
             <div class="moves-box">
               <ol id="moves" class="moves" aria-label="Moves in standard notation; choose one to see that position"></ol>
-              <p id="moves-empty" class="hint moves-empty">No moves yet. Each move appears here; choose one to see the board as it was then.</p>
+              <p id="moves-empty" class="hint moves-empty">No moves yet.</p>
             </div>
             <div id="analysis-box" class="analysis-box" hidden>
               <h3>Best moves <span class="hint">share of the network's 32 searches</span></h3>
               <ol id="analysis-lines" class="lines" aria-label="Best moves"></ol>
               <p id="analysis-note" class="hint"></p>
-              <p class="hint">The bar beside the board is the network's reading at 32 searches. The numbered markers are each bot's own estimate from its latest move.</p>
             </div>
           </section>
-
-          <div id="auto" class="card auto" role="group" aria-label="Automatic games">
-            <label class="check"><input id="auto-on" type="checkbox" checked /> Play the next game automatically</label>
-            <div class="auto-options">
-              <label class="check"><input id="auto-swap" type="checkbox" checked /> Swap sides each game</label>
-              <label class="check"><input id="auto-opening" type="checkbox" checked /> Varied openings</label>
-            </div>
-            <p class="hint">Up to 100 games. Player 1 moves first, which is an edge, so swap sides to compare bots fairly. Varied openings start each game with 4 random pawn moves.</p>
-            <div class="auto-status">
-              <span id="auto-line" class="auto-line"></span>
-              <button id="auto-cancel" class="off" type="button">Cancel</button>
-            </div>
-          </div>
 
           <details id="how-to-move" class="card" hidden>
             <summary>How to move</summary>

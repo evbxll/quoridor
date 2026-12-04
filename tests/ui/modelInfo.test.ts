@@ -110,9 +110,9 @@ describe("what a seat says about its model", () => {
     expect(seatStrength({ ...botOf("strong"), simulations: 64 }, main, 9)).toBe("");
   });
 
-  it("says what Beginner and Normal are, and nothing for custom heuristic settings", () => {
-    expect(seatStrength(botOf("beginner"), null, 9)).toBe("Much weaker than Normal.");
-    expect(seatStrength(botOf("normal"), main, 7)).toBe("A solid all-round opponent.");
+  it("gives none for a heuristic bot", () => {
+    expect(seatStrength(botOf("beginner"), null, 9)).toBe("");
+    expect(seatStrength(botOf("normal"), main, 7)).toBe("");
     expect(seatStrength({ ...botOf("normal"), simulations: 400 }, null, 9)).toBe("");
   });
 

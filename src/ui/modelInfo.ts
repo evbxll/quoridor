@@ -1,12 +1,12 @@
 import { type ModelCard, supportsSize } from "../model/card";
 import type { ModelState } from "../model/manager";
-import { type Bot, type PresetId, presetOf } from "./bots";
+import { type Bot, presetOf } from "./bots";
 
 /** The value of the Network select's first option: the main model, whichever the index names for the board. */
 export const MAIN_MODEL = "";
 
 /** What the seat says before another network is picked: the download is large. */
-export const FIRST_USE_NOTE = "Another network downloads about 10 MB the first time you pick it.";
+export const FIRST_USE_NOTE = "About 10 MB to download the first time.";
 
 /** One entry of a seat's Network select. */
 export interface ModelOption {
@@ -88,25 +88,15 @@ export function buildModelOptions(input: OptionInput): ModelOption[] {
 /** Elo figures are shown to the nearest this many: the ratings behind them are good to about ±40. */
 const ELO_ROUNDING = 50;
 
-/** What the heuristic presets are, against Normal, in words; Custom heuristic settings get no line. */
-const HEURISTIC_STRENGTH: Partial<Record<PresetId, string>> = {
-  beginner: "Much weaker than Normal.",
-  normal: "A solid all-round opponent.",
-};
-
 /**
- * A bot's strength for a casual player, in one line, or "" when there is none to give.
+ * A network bot's strength for a casual player, in one short line, or "" when there is none to give.
  *
- * A network bot's comes from its card: its figure against Normal at the board size (or at the size it was rated on,
+ * It comes from the model's card: its figure against Normal at the board size (or at the size it was rated on,
  * which is then named), rounded to 50. Only the presets it holds for get a line: Strong ("≈ +750 Elo vs Normal") and Max
  * ("≈ +750 Elo or more", as it searches far more than was rated). A network bot with Vary moves or other Custom settings
- * plays otherwise than rated, so it gets none.
+ * plays otherwise than rated, and a heuristic bot is not rated, so they get none.
  */
 export function seatStrength(bot: Bot, card: ModelCard | null, size: number): string {
-  if (bot.engine === "heuristic") {
-    const preset = presetOf(bot);
-    return preset === null ? "" : (HEURISTIC_STRENGTH[preset.id] ?? "");
-  }
   const preset = presetOf(bot)?.id;
   const entry = card === null ? null : (ratingAt(card, size) ?? card.strength[0] ?? null);
   if (entry === null || (preset !== "strong" && preset !== "max")) return "";

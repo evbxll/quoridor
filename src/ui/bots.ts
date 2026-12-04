@@ -187,7 +187,14 @@ export function formatMs(ms: number): string {
   return seconds < 10 ? `${seconds.toFixed(1)} s` : `${Math.round(seconds)} s`;
 }
 
-/** The time line in a bot's settings: "About 0.2 s a move on a fast desktop; weaker devices are slower." A time that is not measured at this budget says "Roughly". */
+/** The time beside a bot's simulations: "0.2 s/move", with "~" before a time that is not measured at this budget, or "unmeasured". */
+export function shortEstimate(bot: Bot, size: number, timeKey: string | null = null): string {
+  const found = estimateMs(bot, size, timeKey);
+  if (found === null) return "unmeasured";
+  return `${found.kind === "measured" ? "" : "~"}${formatMs(found.ms)}/move`;
+}
+
+/** The same time in a sentence, for its tooltip: "About 0.2 s a move on a fast desktop; weaker devices are slower." A time that is not measured at this budget says "Roughly". */
 export function describeEstimate(bot: Bot, size: number, timeKey: string | null = null): string {
   const found = estimateMs(bot, size, timeKey);
   if (found === null) return `Time a move: unmeasured on ${size} × ${size}.`;

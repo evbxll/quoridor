@@ -16,6 +16,7 @@ import {
   nearestStep,
   PRESETS,
   presetOf,
+  shortEstimate,
   stepsFor,
   temperatureOf,
   withModel,
@@ -198,6 +199,13 @@ describe("time estimates", () => {
     expect(describeEstimate(network(32), 9)).toBe("About 0.2 s a move on a fast desktop; weaker devices are slower.");
     expect(describeEstimate(network(100), 9)).toBe("Roughly 0.3 s a move on a fast desktop; weaker devices are slower.");
     expect(describeEstimate({ engine: "heuristic", simulations: 100, vary: false }, 9)).toBe("Roughly 14 ms a move on a fast desktop; weaker devices are slower.");
+  });
+
+  it("read short beside the simulations, with ~ for a time not measured at this budget", () => {
+    expect(shortEstimate(network(32), 9)).toBe("0.2 s/move");
+    expect(shortEstimate(network(100), 9)).toBe("~0.3 s/move");
+    expect(shortEstimate({ engine: "heuristic", simulations: 100, vary: false }, 9)).toBe("~14 ms/move");
+    expect(shortEstimate(network(400), 11)).toBe("unmeasured");
   });
   it("format as ms below a tenth of a second, seconds with a decimal below ten, whole seconds above", () => {
     expect([1, 50, 99.6, 155, 635, 3865, 9949, 14200].map(formatMs)).toEqual(["1 ms", "50 ms", "100 ms", "0.2 s", "0.6 s", "3.9 s", "9.9 s", "14 s"]);

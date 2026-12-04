@@ -36,7 +36,7 @@ const WIDTHS = [
   { width: 320, height: 700, mobile: true },
 ];
 const THEMES = ["light", "dark"];
-/** The controls that must not move, by id. Start and Step are measured only while shown (two bots). */
+/** The controls that must not move, by id. */
 const WATCHED = ["toggle", "step", "board", "eval"];
 /** What must not move as the first moves of a game come in: the controls, and the move list and the cards after it. */
 const FIRST_MOVES_WATCHED = [...WATCHED, "moves", "auto", "about"];
@@ -293,9 +293,7 @@ const COUNTDOWN = `(async () => {
     select.value = "beginner";
     fire(select, "change");
   }
-  const speed = document.getElementById("speed");
-  speed.value = "instant";
-  fire(speed, "change");
+  document.querySelector("#speed input[value=instant]").click();
   const auto = document.getElementById("auto-on");
   if (!auto.checked) auto.click();
   await settle();
