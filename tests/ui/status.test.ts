@@ -116,9 +116,9 @@ describe("statusIsMuted", () => {
 describe("seatNote", () => {
   const network = (id: string | null): string => (id === null ? "ready" : "downloading");
 
-  it("says who plays a person's side", () => {
-    expect(seatNote(loaded("#n=5", { p1: HUMAN, p2: NORMAL }), "p1", true, network)).toBe("You play this side.");
-    expect(seatNote(loaded("#n=5", { p1: HUMAN, p2: HUMAN }), "p2", false, network)).toBe("A person plays this side.");
+  it("says nothing for a person's side: the picker says Human", () => {
+    expect(seatNote(loaded("#n=5", { p1: HUMAN, p2: NORMAL }), "p1", true, network)).toBe("");
+    expect(seatNote(loaded("#n=5", { p1: HUMAN, p2: HUMAN }), "p2", false, network)).toBe("");
   });
 
   it("says a bot is thinking only on its own turn", () => {

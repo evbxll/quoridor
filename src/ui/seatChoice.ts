@@ -28,15 +28,14 @@ export const strengthOf = (bot: Bot): Strength => (snapToPreset(bot).id === "str
 export const withStrength = (bot: Bot, strength: Strength): Bot => withModel(botOf(strength), bot.model);
 
 /**
- * The player that choosing an entry of the picker seats, from the seat's current player: a person, a heuristic level,
- * or a network, which keeps the strength the seat had if it was a network already (Fast otherwise). An entry that is
+ * The player that choosing an entry of the picker seats: a person, a heuristic level, or a network at the seat's
+ * kept `strength` (which outlives a detour through Human or a heuristic level). An entry that is
  * no choice changes nothing (null).
  */
-export function playerAfterChoice(current: Player, choice: string): Player | null {
+export function playerAfterChoice(choice: string, strength: Strength): Player | null {
   if (choice === HUMAN) return HUMAN;
   if (HEURISTIC_CHOICES.some((id) => id === choice)) return botOf(choice as PresetId);
   if (!choice.startsWith(NETWORK)) return null;
-  const strength = current !== HUMAN && current.engine === "network" ? strengthOf(current) : "fast";
   const model = choice.slice(NETWORK.length);
   return withModel(botOf(strength), model === MAIN_MODEL ? undefined : model);
 }

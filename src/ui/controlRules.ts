@@ -50,7 +50,7 @@ export interface Controls {
   readonly autoOptions: Usable;
   /** Cancel the next game of auto-play. */
   readonly cancel: Usable;
-  /** The View menu's "Evaluation bar" choice: only a person has a reason to hide the bar; two bots always show it. */
+  /** The View menu's "Evaluation bar" choice, a setting of its own whoever plays. */
   readonly showEvaluation: Usable;
   /** The View menu's "Best moves" choice. */
   readonly analysis: Usable;
@@ -69,7 +69,7 @@ export function controlStates(state: ControlInputs): Controls {
   const startLabel = person ? "Start" : state.gameOver ? (state.countdown ? "Next game starting" : "Game over") : state.running ? "Pause" : state.started ? "Resume" : "Start";
   const stepReason = person ? TWO_BOTS : state.gameOver ? "The game is over" : state.running ? "Pause to step" : "Waiting for the bot";
   return {
-    evalBar: state.networkPublished && (!person || state.showEvaluation),
+    evalBar: state.networkPublished && state.showEvaluation,
     start: { ...usable(!person && !state.gameOver, startReason), label: startLabel },
     step: usable(state.canStep, stepReason),
     speed: usable(!person, TWO_BOTS),
@@ -78,7 +78,7 @@ export function controlStates(state: ControlInputs): Controls {
     autoPlay: usable(!person, TWO_BOTS),
     autoOptions: usable(!person && state.autoEnabled, person ? TWO_BOTS : "Turn on auto-play first"),
     cancel: usable(state.countdown, "Only while the next game counts down"),
-    showEvaluation: usable(person && state.networkPublished, state.networkPublished ? "Always shown while two bots play" : NEEDS_NETWORK),
+    showEvaluation: usable(state.networkPublished, NEEDS_NETWORK),
     analysis: usable(state.networkPublished, NEEDS_NETWORK),
   };
 }

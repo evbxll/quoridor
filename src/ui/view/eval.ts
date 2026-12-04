@@ -42,12 +42,12 @@ export class EvalView {
     this.shownPercent = null;
   }
 
-  /** `visible` says whether the bar is shown at all; `analysisChecked` is the View menu's "Best moves" choice. */
-  draw(controller: GameController, analysis: Analysis, visible: boolean, analysisChecked: boolean, tooltips: Tooltips): void {
+  /** `visible` says whether the bar is shown at all (the View menu's "Evaluation bar"); the bots' markers show with it. */
+  draw(controller: GameController, analysis: Analysis, visible: boolean, tooltips: Tooltips): void {
     const container = element("eval", HTMLElement);
     const meter = element("eval-meter", HTMLElement);
     // A person may hide the evaluation so as not to lean on it; two bots playing always show it.
-    const ticks = visible && (!controller.hasHuman || analysisChecked);
+    const ticks = visible;
     const bar = evalBar(analysis.view, this.shownPercent, ticks ? controller.opinions(analysis.ply) : null);
     container.classList.toggle("off", !visible);
     container.setAttribute("aria-hidden", String(!visible));

@@ -58,12 +58,12 @@ export function statusIsMuted(controller: Pick<GameController, "hasHuman" | "run
 }
 
 /**
- * The note under a seat: who plays it, or that its bot is thinking or waiting. `toMove` says it is this seat's turn on the latest position;
+ * The note in a seat's heading: that its bot is thinking or waiting, or nothing. `toMove` says it is this seat's turn on the latest position;
  * `network` says where the network, or the gallery model with that id, stands.
  */
 export function seatNote(controller: GameController, side: Side, toMove: boolean, network: (modelId: string | null) => string): string {
   const players = controller.players;
-  if (players[side] === HUMAN) return playerName(players, side) === "You" ? "You play this side." : "A person plays this side.";
+  if (players[side] === HUMAN) return "";
   if (toMove && controller.thinking) return "Thinking…";
   if (toMove && controller.waiting) {
     return controller.waitingModel === null

@@ -30,12 +30,11 @@ const enabled = (controls: Controls): string[] =>
 describe("controlStates", () => {
   it("lets two bots be started, stepped, paced and auto-played; nothing to undo or retry", () => {
     const controls = states({});
-    expect(enabled(controls)).toEqual(["start", "step", "speed", "autoPlay", "autoOptions", "analysis"]);
+    expect(enabled(controls)).toEqual(["start", "step", "speed", "autoPlay", "autoOptions", "showEvaluation", "analysis"]);
     expect(controls.start.label).toBe("Start");
     expect(controls.undo.reason).toBe("Only a person's moves can be undone");
     expect(controls.retry.reason).toBe("Only after a bot could not move");
     expect(controls.cancel.reason).toBe("Only while the next game counts down");
-    expect(controls.showEvaluation.reason).toBe("Always shown while two bots play");
   });
 
   it("greys out Start, Step, Speed and auto-play while a person plays, and Undo until they have moved", () => {
@@ -88,9 +87,10 @@ describe("controlStates", () => {
     }
   });
 
-  it("lets a person hide the bar, but never hides it from two bots", () => {
+  it("shows the bar as the Evaluation bar choice says, whoever plays", () => {
     expect(states({ players: PERSON, showEvaluation: false }).evalBar).toBe(false);
     expect(states({ players: PERSON, showEvaluation: true }).evalBar).toBe(true);
-    expect(states({ showEvaluation: false }).evalBar).toBe(true);
+    expect(states({ showEvaluation: false }).evalBar).toBe(false);
+    expect(states({ showEvaluation: true }).evalBar).toBe(true);
   });
 });

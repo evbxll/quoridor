@@ -1,41 +1,41 @@
-import { botDescription, botLabel, botOf, NETWORK_NAME, PRESETS } from "./bots";
+import { botDescription, NETWORK_NAME, PRESETS } from "./bots";
 import { HUMAN, type Player, type Side } from "./controller";
 import { MAIN_MODEL, type NetworkChoice } from "./modelInfo";
-import { choiceOf, HEURISTIC_CHOICES, networkChoice, playerAfterChoice, type Strength, strengthOf, withStrength } from "./seatChoice";
+import { choiceOf, HEURISTIC_CHOICES, networkChoice, playerAfterChoice, type Strength } from "./seatChoice";
 import { drawHelp, setHelp } from "./tooltip";
 
 /** What the seat picker's blurb says while a person holds the seat. */
-const HUMAN_HELP = "You move by hand on the board.";
+const HUMAN_HELP = "Play this side yourself on the board.";
 
-/** What a seat's controls need to know about the page when they are drawn. */
+/** What a seat's controls show, read from the page each time they are drawn. */
 export interface SeatContext {
+  /** The seat as the viewer chose it (`Settings.seats`): the pickers always show the settings, never a game's own players. */
+  readonly chosen: Player;
+  /** The seat's Strength as the viewer last chose it, kept while the seat is not a network. */
+  readonly strength: Strength;
   /** The network entries of the picker for the board on the page (`networkChoices`). */
   readonly networks: readonly NetworkChoice[];
   /** Who a chosen player is on the board on the page (`seatFor`): itself, or who plays where its network does not. */
   readonly played: (player: Player) => Player;
 }
 
-function setText(target: HTMLElement, text: string): void {
-  if (target.textContent !== text) target.textContent = text;
-}
-
 /**
- * The controls of one seat, both always on the page. The picker says who plays: Human, a heuristic level (Beginner,
- * Normal) or one of the published networks, by name; a network that cannot play the board is listed but cannot be
- * picked. The Strength control (Fast or Strong) sets how hard a network searches; it is greyed out for anyone else.
- * Each has a blurb: the picker's says what the current choice does. The page reads the seat with `player`; `onEdit`
- * is called after each change with a sentence to announce, and the page applies the change to the game at once.
+ * The controls of one seat, both always on the page, both showing the settings. The picker says who plays: Human, a
+ * heuristic level (Beginner, Normal) or one of the published networks, by name; a network that cannot play the board
+ * is listed but cannot be picked. The Strength control (Fast or Strong) sets how hard a network searches; it is greyed
+ * out for anyone else but keeps its choice. Each has a blurb: the picker's says what the current choice does.
+ * `onSeat` and `onStrength` get the viewer's choices; the page changes the settings and draws the seat again.
  */
 export class SeatControls {
-  private seat: Player = HUMAN;
   private readonly choice: HTMLSelectElement;
   private readonly networkGroup: HTMLOptGroupElement;
   private readonly strength: HTMLElement;
 
   constructor(
-    private readonly side: Side,
+    side: Side,
     private readonly context: () => SeatContext,
-    onEdit: (announcement: string) => void,
+    onSeat: (seat: Player) => void,
+    onStrength: (strength: Strength) => void,
   ) {
     const id = (name: string): string => `${name}-${side}`;
     this.choice = document.getElementById(id("player")) as HTMLSelectElement;
@@ -51,46 +51,24 @@ export class SeatControls {
     heuristic.label = "Heuristic";
     for (const preset of PRESETS.filter((candidate) => HEURISTIC_CHOICES.includes(candidate.id))) option(heuristic, preset.id, preset.label);
     this.networkGroup = document.createElement("optgroup");
-    this.networkGroup.label = "Neural network";
+    this.networkGroup.label = NETWORK_NAME;
     this.choice.append(heuristic, this.networkGroup);
 
     this.choice.addEventListener("change", () => {
-      const next = playerAfterChoice(this.seat, this.choice.value);
-      if (next !== null) this.seat = next;
-      this.draw();
-      onEdit(this.describe());
+      const next = playerAfterChoice(this.choice.value, this.context().strength);
+      if (next !== null) onSeat(next);
+      else this.draw();
     });
-    this.strength.addEventListener("change", (event) => {
-      if (this.seat === HUMAN || this.seat.engine !== "network") return;
-      this.seat = withStrength(this.seat, (event.target as HTMLInputElement).value as Strength);
-      this.draw();
-      onEdit(this.describe());
-    });
+    this.strength.addEventListener("change", (event) => onStrength((event.target as HTMLInputElement).value as Strength));
   }
 
-  /** Who the next game seats here. */
-  get player(): Player {
-    return this.seat;
-  }
-
-  /** Shows `player`; a bot whose settings are not a level the seat offers shows as the nearest one. */
-  set(player: Player): void {
-    this.seat = player === HUMAN ? HUMAN : player.engine === "network" ? withStrength(player, strengthOf(player)) : botOf(choiceOf(player) as "beginner" | "normal");
-    this.draw();
-  }
-
-  /** What the seat holds, in words, for an announcement. */
-  describe(): string {
-    return `Player ${this.side === "p1" ? 1 : 2}: ${this.seat === HUMAN ? "a person" : botLabel(this.seat)}.`;
-  }
-
-  /** Brings the controls in line with the seat and the page: the network entries, the blurbs and the Strength control. */
+  /** Brings the controls in line with the settings and the board: the network entries, the blurbs and the Strength control. */
   draw(): void {
-    const { networks, played } = this.context();
+    const { chosen: wanted, strength, networks, played } = this.context();
     // The seat shows who plays it on the board on the page: a network that cannot play there shows the one that does, the choice kept for a board it plays.
-    const seat = played(this.seat);
+    const seat = played(wanted);
     syncNetworks(this.networkGroup, networks);
-    this.networkGroup.label = networks.length === 0 ? "Neural network (not available)" : "Neural network";
+    this.networkGroup.label = networks.length === 0 ? `${NETWORK_NAME} (none here)` : NETWORK_NAME;
     const chosen = choiceOf(seat);
     // A network the board does not list (a seat set before the index was read) shows as the main network meanwhile.
     const shown = [...this.choice.options].some((entry) => entry.value === chosen && !entry.disabled) ? chosen : networkChoice(MAIN_MODEL);
@@ -100,13 +78,16 @@ export class SeatControls {
     const what = seat === HUMAN ? HUMAN_HELP : network ? `${entry?.label ?? NETWORK_NAME}: ${botDescription(seat).toLowerCase()}.` : `${botDescription(seat)}.`;
     const unavailable = networks.filter((candidate) => candidate.reason !== null).map((candidate) => `${candidate.label}: ${candidate.reason}.`);
     setHelp(this.choice, [what, ...unavailable].join(" "));
-    const strength = network ? strengthOf(seat) : null;
     for (const radio of this.strength.querySelectorAll("input")) {
       radio.disabled = !network;
-      radio.checked = radio.value === (strength ?? "fast");
+      radio.checked = radio.value === strength;
     }
     drawHelp(this.strength, network ? "" : "Only for a network player");
   }
+}
+
+function setText(target: HTMLElement, text: string): void {
+  if (target.textContent !== text) target.textContent = text;
 }
 
 /** Brings the network entries in line with `networks`: in place when the values are the same, so an open list and focus stay. A network that cannot play the board is listed, disabled, with its reason. */

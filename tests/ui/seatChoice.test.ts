@@ -22,24 +22,23 @@ describe("a seat's picker", () => {
     expect(choiceOf(withModel(botOf("strong"), GALLERY_MODEL))).toBe(networkChoice(GALLERY_MODEL));
   });
 });
-
 describe("choosing an entry", () => {
-  it("seats a person or a heuristic level", () => {
-    expect(playerAfterChoice(botOf("fast"), HUMAN)).toBe(HUMAN);
-    expect(playerAfterChoice(HUMAN, "normal")).toEqual(botOf("normal"));
-    expect(playerAfterChoice(withModel(botOf("strong"), GALLERY_MODEL), "beginner")).toEqual(botOf("beginner"));
+  it("seats a person or a heuristic level, whatever the seat's strength", () => {
+    expect(playerAfterChoice(HUMAN, "strong")).toBe(HUMAN);
+    expect(playerAfterChoice("normal", "strong")).toEqual(botOf("normal"));
+    expect(playerAfterChoice("beginner", "fast")).toEqual(botOf("beginner"));
   });
 
-  it("seats a network with its model (none for the main one), keeping the strength a network seat had, Fast otherwise", () => {
-    expect(playerAfterChoice(HUMAN, networkChoice(GALLERY_MODEL))).toEqual(withModel(botOf("fast"), GALLERY_MODEL));
-    expect(playerAfterChoice(botOf("normal"), networkChoice(MAIN_MODEL))).toEqual(botOf("fast"));
-    expect(playerAfterChoice(botOf("strong"), networkChoice(GALLERY_MODEL))).toEqual(withModel(botOf("strong"), GALLERY_MODEL));
-    expect(playerAfterChoice(withModel(botOf("strong"), GALLERY_MODEL), networkChoice(MAIN_MODEL))).toEqual(botOf("strong"));
+  it("seats a network with its model (none for the main one) at the seat's kept strength", () => {
+    expect(playerAfterChoice(networkChoice(GALLERY_MODEL), "fast")).toEqual(withModel(botOf("fast"), GALLERY_MODEL));
+    expect(playerAfterChoice(networkChoice(MAIN_MODEL), "fast")).toEqual(botOf("fast"));
+    expect(playerAfterChoice(networkChoice(GALLERY_MODEL), "strong")).toEqual(withModel(botOf("strong"), GALLERY_MODEL));
+    expect(playerAfterChoice(networkChoice(MAIN_MODEL), "strong")).toEqual(botOf("strong"));
   });
 
   it("changes nothing for an entry that is no choice", () => {
-    expect(playerAfterChoice(botOf("fast"), "other")).toBeNull();
-    expect(playerAfterChoice(HUMAN, "fast")).toBeNull();
+    expect(playerAfterChoice("other", "fast")).toBeNull();
+    expect(playerAfterChoice("fast", "fast")).toBeNull();
   });
 });
 
