@@ -1,5 +1,5 @@
 import type { Reason, Winner } from "../engine/game";
-import { type Bot, botLabel, type EngineKind, modelName } from "./bots";
+import { type Bot, botLabel, type EngineKind } from "./bots";
 import { HUMAN, type Player, type Players } from "./controller";
 
 /** Most games kept; the oldest is dropped first, and the tallies count the kept games only. */
@@ -65,13 +65,10 @@ export const playersOf = (record: Pick<GameRecord, "p1" | "p2">): Players => ({
 /** A seat's identity: two seats with the same key are the same player for the tally. */
 export const seatKey = (seat: Seat): string => (seat.kind === "human" ? "human" : `${seat.engine}:${seat.simulations}:${seat.vary ? "varied" : "fixed"}:${seat.model ?? "main"}`);
 
-/** A bot in words: "Strong (neural net), 32", "Beginner (heuristic), 5, varied"; a gallery model is named too, the main model is not. */
-export const botName = (bot: Bot): string => `${botLabel(bot)}, ${bot.simulations}${bot.vary ? ", varied" : ""}${bot.model === undefined ? "" : `, ${modelName(bot.model)}`}`;
-
 /** The names of a game's two seats: a person is "You" against a bot, "Person" against another person. */
 export function seatNames(record: Pick<GameRecord, "p1" | "p2">): { p1: string; p2: string } {
   const both = record.p1.kind === "human" && record.p2.kind === "human";
-  const name = (seat: Seat): string => (seat.kind === "bot" ? botName(seat) : both ? "Person" : "You");
+  const name = (seat: Seat): string => (seat.kind === "bot" ? botLabel(seat) : both ? "Person" : "You");
   return { p1: name(record.p1), p2: name(record.p2) };
 }
 
@@ -182,7 +179,7 @@ export class GameHistory {
     const sized = new Set(this.list.map((game) => game.size)).size > 1;
     const count = (seat: Seat, size: number, outcome: "wins" | "losses" | "draws"): void => {
       const key = `${size}:${seatKey(seat)}`;
-      const name = seat.kind === "bot" ? botName(seat) : "You";
+      const name = seat.kind === "bot" ? botLabel(seat) : "You";
       const entry = totals.get(key) ?? { name: sized ? `${name} on ${size} × ${size}` : name, wins: 0, losses: 0, draws: 0 };
       entry[outcome]++;
       totals.set(key, entry);

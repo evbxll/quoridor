@@ -3,7 +3,7 @@ import { type Bot, botLabel, botOf, withModel } from "../../src/ui/bots";
 import { HUMAN } from "../../src/ui/controller";
 import { type FinishedGame, GameHistory, HISTORY_KEY, isMirror, MAX_GAMES, MAX_SAVED_CHARS, playersOf, resultText, seatKey, seatNames, type StorageLike } from "../../src/ui/history";
 
-const [BEGINNER, STRONG, NORMAL] = [botOf("beginner"), botOf("strong"), botOf("normal")];
+const [BEGINNER, STRONG, NORMAL] = [botOf("beginner"), botOf("fast"), botOf("normal")];
 
 class MemoryStorage implements StorageLike {
   readonly items = new Map<string, string>();
@@ -28,14 +28,14 @@ describe("resultText", () => {
 });
 
 describe("seat names and keys", () => {
-  it("names bots by preset, engine and searches, and a person You or Person", () => {
+  it("names bots by level, or model and strength, and a person You or Person", () => {
     const history = new GameHistory();
     history.add(game());
     history.add(game({ p1: HUMAN, p2: BEGINNER }));
     history.add(game({ p1: HUMAN, p2: HUMAN }));
     const [a, b, c] = history.games;
-    expect(seatNames(a!)).toEqual({ p1: "Beginner (heuristic), 5, varied", p2: "Strong (neural net), 32" });
-    expect(seatNames(b!)).toEqual({ p1: "You", p2: "Beginner (heuristic), 5, varied" });
+    expect(seatNames(a!)).toEqual({ p1: "Beginner", p2: "Neural network (Fast)" });
+    expect(seatNames(b!)).toEqual({ p1: "You", p2: "Beginner" });
     expect(seatNames(c!)).toEqual({ p1: "Person", p2: "Person" });
   });
 
@@ -71,7 +71,7 @@ describe("GameHistory", () => {
     history.add(game({ winner: "p2" }));
     history.add(game({ p1: STRONG, p2: BEGINNER, winner: "p1" }));
     history.add(game({ winner: "draw", reason: "repetition" }));
-    const [beginner, strong] = [history.tallies().find((t) => t.name.startsWith("Beginner"))!, history.tallies().find((t) => t.name.startsWith("Strong"))!];
+    const [beginner, strong] = [history.tallies().find((t) => t.name.startsWith("Beginner"))!, history.tallies().find((t) => t.name.startsWith("Neural network"))!];
     expect(beginner).toMatchObject({ wins: 1, losses: 2, draws: 1, score: 1.5 / 4 });
     expect(strong).toMatchObject({ wins: 2, losses: 1, draws: 1, score: 2.5 / 4 });
   });
@@ -83,8 +83,8 @@ describe("GameHistory", () => {
     history.add(game({ p1: NORMAL, p2: STRONG }));
     expect(history.games.map(isMirror)).toEqual([true, true, false]);
     expect(history.tallies().map((t) => [t.name, t.wins, t.losses])).toEqual([
-      ["Normal (heuristic), 100", 1, 0],
-      ["Strong (neural net), 32", 0, 1],
+      ["Neural network (Fast)", 0, 1],
+      ["Normal", 1, 0],
     ]);
   });
 
@@ -92,7 +92,7 @@ describe("GameHistory", () => {
     const history = new GameHistory();
     history.add(game({ p1: HUMAN, p2: NORMAL, winner: "p2" }));
     expect(history.tallies().map((t) => [t.name, t.wins, t.losses])).toEqual([
-      ["Normal (heuristic), 100", 1, 0],
+      ["Normal", 1, 0],
       ["You", 0, 1],
     ]);
   });
@@ -200,12 +200,12 @@ describe("models in the history", () => {
     expect(seatKey({ kind: "bot", ...MODEL })).not.toBe(seatKey({ kind: "bot", ...STRONG }));
     const history = new GameHistory();
     history.add(game({ p1: STRONG, p2: MODEL }));
-    history.add(game({ p1: STRONG, p2: botOf("strong") }));
+    history.add(game({ p1: STRONG, p2: botOf("fast") }));
     expect(history.games.map(isMirror)).toEqual([false, true]);
-    expect(seatNames(history.games[0]!)).toEqual({ p1: "Strong (neural net), 32", p2: "Strong (neural net), 32, the chosen network" });
+    expect(seatNames(history.games[0]!)).toEqual({ p1: "Neural network (Fast)", p2: "Neural network (Fast)" });
     expect(history.tallies().map((t) => [t.name, t.wins, t.losses])).toEqual([
-      ["Strong (neural net), 32", 1, 0],
-      ["Strong (neural net), 32, the chosen network", 0, 1],
+      ["Neural network (Fast)", 1, 0],
+      ["Neural network (Fast)", 0, 1],
     ]);
   });
 
@@ -218,33 +218,33 @@ describe("models in the history", () => {
     storage.items.set(HISTORY_KEY, JSON.stringify({ v: 1, games: [old] }));
     const read = new GameHistory(storage).games[0]!;
     expect(seatKey(read.p1)).toBe(seatKey({ kind: "bot", ...STRONG }));
-    expect(seatNames(read).p1).toBe("Strong (neural net), 32");
+    expect(seatNames(read).p1).toBe("Neural network (Fast)");
   });
 
-  it("names a saved row by its settings, so rows kept before the engine was in the name get it, Custom or not", () => {
+  it("names a saved row by the nearest preset, whatever its settings", () => {
     const row = (id: number, p1: object, p2: object) => ({ id, size: 7, p1, p2, winner: "p1", reason: "goal", moves: "d2" });
     const storage = new MemoryStorage();
     const custom = { kind: "bot", engine: "network", simulations: 64, vary: false };
     const normal = { kind: "bot", engine: "heuristic", simulations: 100, vary: false };
     storage.items.set(HISTORY_KEY, JSON.stringify({ v: 1, games: [row(1, custom, normal), row(2, { ...normal, simulations: 200 }, { kind: "human" })] }));
     const history = new GameHistory(storage);
-    expect(seatNames(history.games[0]!)).toEqual({ p1: "Custom (neural net), 64", p2: "Normal (heuristic), 100" });
-    expect(seatNames(history.games[1]!)).toEqual({ p1: "Custom (heuristic), 200", p2: "You" });
-    expect(history.tallies().map((t) => t.name).sort()).toEqual(["Custom (heuristic), 200", "Custom (neural net), 64", "Normal (heuristic), 100", "You"]);
+    expect(seatNames(history.games[0]!)).toEqual({ p1: "Neural network (Fast)", p2: "Normal" });
+    expect(seatNames(history.games[1]!)).toEqual({ p1: "Normal", p2: "You" });
+    expect(history.tallies().map((t) => t.name).sort()).toEqual(["Neural network (Fast)", "Normal", "Normal", "You"]);
   });
 
-  it("restores a Custom bot as Custom, from a saved row and after a save and reload", () => {
+  it("restores a bot off the presets as it was kept, named by the nearest preset, after a save and reload", () => {
     const storage = new MemoryStorage();
     const custom = { kind: "bot", engine: "network", simulations: 64, vary: true };
     const heuristic = { kind: "bot", engine: "heuristic", simulations: 200, vary: false };
     storage.items.set(HISTORY_KEY, JSON.stringify({ v: 1, games: [{ id: 1, size: 7, p1: custom, p2: heuristic, winner: "p2", reason: "goal", moves: "d2" }] }));
     const read = new GameHistory(storage).games[0]!;
-    expect(seatNames(read)).toEqual({ p1: "Custom (neural net), 64, varied", p2: "Custom (heuristic), 200" });
+    expect(seatNames(read)).toEqual({ p1: "Neural network (Fast)", p2: "Normal" });
     const players = playersOf(read);
-    expect([players.p1, players.p2].map((player) => botLabel(player as Bot))).toEqual(["Custom (neural net)", "Custom (heuristic)"]);
+    expect([players.p1, players.p2].map((player) => botLabel(player as Bot))).toEqual(["Neural network (Fast)", "Normal"]);
     const again = new GameHistory(storage);
     again.add(game({ p1: { engine: "heuristic", simulations: 1, vary: false }, p2: botOf("normal") }));
-    expect(seatNames(new GameHistory(storage).games[1]!)).toEqual({ p1: "Custom (heuristic), 1", p2: "Normal (heuristic), 100" });
+    expect(seatNames(new GameHistory(storage).games[1]!)).toEqual({ p1: "Beginner", p2: "Normal" });
   });
 
   it("drops saved rows with a model that is not plain text, or on a heuristic bot", () => {
@@ -264,8 +264,8 @@ describe("games whose seats changed, and boards of different sizes", () => {
     history.add(game({ winner: "p2" }));
     expect(history.games).toHaveLength(2);
     expect(history.tallies().map((t) => [t.name, t.wins, t.losses])).toEqual([
-      ["Beginner (heuristic), 5, varied", 0, 1],
-      ["Strong (neural net), 32", 1, 0],
+      ["Beginner", 0, 1],
+      ["Neural network (Fast)", 1, 0],
     ]);
     expect(new GameHistory(storage).games.map((g) => g.seatChanged)).toEqual([true, false]);
   });
@@ -280,12 +280,12 @@ describe("games whose seats changed, and boards of different sizes", () => {
   it("scores a bot separately on each board size, and names the size only when there is more than one", () => {
     const history = new GameHistory();
     history.add(game({ size: 7 }));
-    expect(history.tallies().map((t) => t.name).sort()).toEqual(["Beginner (heuristic), 5, varied", "Strong (neural net), 32"]);
+    expect(history.tallies().map((t) => t.name).sort()).toEqual(["Beginner", "Neural network (Fast)"]);
     history.add(game({ size: 9, winner: "p2" }));
     const rows = history.tallies().map((t) => [t.name, t.wins, t.losses]);
     expect(rows).toHaveLength(4);
-    expect(rows).toContainEqual(["Beginner (heuristic), 5, varied on 7 × 7", 1, 0]);
-    expect(rows).toContainEqual(["Beginner (heuristic), 5, varied on 9 × 9", 0, 1]);
+    expect(rows).toContainEqual(["Beginner on 7 × 7", 1, 0]);
+    expect(rows).toContainEqual(["Beginner on 9 × 9", 0, 1]);
   });
 });
 

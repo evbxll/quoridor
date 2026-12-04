@@ -20,7 +20,7 @@ export function searchThreads(isolated: boolean, hardwareConcurrency: number): n
 }
 
 /**
- * Describes the isolation state for the placeholder page.
+ * Describes the isolation state for the network popover.
  *
  * @param isolated Whether `crossOriginIsolated` is true.
  * @param threads The thread count from {@link searchThreads}.
@@ -28,6 +28,6 @@ export function searchThreads(isolated: boolean, hardwareConcurrency: number): n
  */
 export function describeIsolation(isolated: boolean, threads: number): string {
   return isolated
-    ? `Cross-origin isolated: yes (${threads} search threads).`
-    : `Cross-origin isolated: no (${threads} search thread).`;
+    ? `The network runs on ${threads} ${threads === 1 ? "thread" : "threads"}.`
+    : "The network runs on 1 thread: this browser did not allow more, so moves take longer.";
 }

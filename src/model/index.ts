@@ -7,7 +7,7 @@ export interface ModelEntry {
 
 /**
  * A `bots` value that means "no network at this size": the heuristic plays
- * Beginner and Normal and Strong and Max stay off. `quoridor-publish` writes
+ * Beginner and Normal and the network players stay off. `quoridor-publish` writes
  * the id of a model there and never this value; it is for editing by hand.
  */
 export const NO_NETWORK = "heuristic";

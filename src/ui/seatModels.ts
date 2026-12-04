@@ -1,7 +1,6 @@
 import type { ModelState } from "../model/manager";
-import type { Players, Side } from "./controller";
+import type { Players } from "./controller";
 import { HUMAN } from "./controller";
-import { capitalized, withModel } from "./bots";
 
 /** Whether the gallery offers a model at a board size. */
 export type Offered = (id: string, size: number) => boolean;
@@ -10,30 +9,23 @@ export type Offered = (id: string, size: number) => boolean;
 export const playableModel = (model: string | undefined, offered: Offered, size: number): string | undefined =>
   model !== undefined && offered(model, size) ? model : undefined;
 
-/** A seat that lost its model because the board does not offer it. */
-export interface Dropped {
-  readonly side: Side;
-  readonly model: string;
-}
-
-/** The seats with a model the board does not offer, and the players with that model taken away (the main bot plays instead). */
-export function dropUnplayable(players: Players, offered: Offered, size: number): { readonly players: Players; readonly dropped: readonly Dropped[] } {
-  const dropped: Dropped[] = [];
-  const next = { ...players };
-  for (const side of ["p1", "p2"] as const) {
-    const seat = players[side];
-    if (seat === HUMAN || seat.model === undefined || playableModel(seat.model, offered, size) !== undefined) continue;
-    dropped.push({ side, model: seat.model });
-    next[side] = withModel(seat, undefined);
-  }
-  return { players: next, dropped };
-}
-
-/** One sentence for every seat that lost its model, or null if none did. */
-export function droppedSentence(dropped: readonly Dropped[], size: number, nameOf: (id: string) => string): string | null {
-  if (dropped.length === 0) return null;
-  const parts = dropped.map(({ side, model }) => `${capitalized(nameOf(model))} is not offered on ${size} × ${size}, so player ${side === "p1" ? 1 : 2} plays the main network`);
-  return `${parts.join("; ")}.`;
+/**
+ * One sentence for every seat whose chosen network does not play the board, saying who plays it there instead (from
+ * the seats as chosen and as played, `seatFor`), or null if none. A seat that named the board's main network itself
+ * (a link writes its id) plays it, so it is not a fallback. `nameOf` names a model ("" for none: "Neural network").
+ */
+export function fallbackSentence(chosen: Players, played: Players, size: number, nameOf: (id: string) => string, mainId: string | null): string | null {
+  const parts = (["p1", "p2"] as const).flatMap((side) => {
+    const wanted = chosen[side];
+    const seat = played[side];
+    if (wanted === HUMAN || seat === HUMAN || wanted.engine !== "network") return [];
+    const player = `Player ${side === "p1" ? 1 : 2}`;
+    const network = nameOf(wanted.model ?? mainId ?? "");
+    if (seat.engine === "heuristic") return [`${network} does not play ${size} × ${size}, so ${player} plays Normal`];
+    if (wanted.model === undefined || wanted.model === mainId || seat.model !== undefined) return [];
+    return [`${network} does not play ${size} × ${size}, so ${player} plays ${nameOf(mainId ?? "")}`];
+  });
+  return parts.length === 0 ? null : `${parts.join("; ")}.`;
 }
 
 /** Changes who plays in the game on the board, then brings the loaded models in line with the seats. */

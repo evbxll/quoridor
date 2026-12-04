@@ -8,7 +8,7 @@ export function toPercent(share: number): number {
 
 /** Player 1's share in words, both ways round. */
 export function shareLabel(percent: number): string {
-  return `Player 1 ${percent}%, player 2 ${100 - percent}%`;
+  return `Player 1 ${percent}%, Player 2 ${100 - percent}%`;
 }
 
 /** What the vertical eval bar beside the board shows. */

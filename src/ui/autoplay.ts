@@ -90,15 +90,16 @@ export class AutoPlay {
   }
 
   /**
-   * Start or Resume was pressed. With the box ticked the run begins (a fresh game gets its varied opening);
-   * either way the bots play on.
+   * Start or Resume was pressed. With auto-play ticked the run begins. A fresh game of two bots gets a varied opening
+   * when that is ticked, with or without auto-play, so two bots do not replay the same game each time.
    */
   start(): void {
     this.note = "";
-    if (this.enabled && !this.host.hasHuman && this.host.result === null) {
-      this.begin();
+    if (!this.host.hasHuman && this.host.result === null) {
+      if (this.enabled) this.begin();
       if (this.host.moves.length === 0 && this.variedOpenings) {
-        this.host.load(this.nextGame(), this.host.players);
+        const game = this.enabled ? this.nextGame() : openingGame(this.host.size, Math.floor(this.random() * 2 ** 32), 0);
+        this.host.load(game, this.host.players);
       }
     }
     this.host.start();
@@ -139,7 +140,7 @@ export class AutoPlay {
       return;
     }
     this.seconds = COUNTDOWN_SECONDS;
-    this.spoken = `Next game in ${COUNTDOWN_SECONDS} seconds. Choose Cancel to stop.`;
+    this.spoken = `Next game in ${COUNTDOWN_SECONDS} seconds. Press Cancel to stop.`;
     this.tickLater();
   }
 

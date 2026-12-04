@@ -18,8 +18,9 @@ describe("searchThreads", () => {
 });
 
 describe("describeIsolation", () => {
-  it("states the isolation result", () => {
-    expect(describeIsolation(true, 4)).toContain("yes");
-    expect(describeIsolation(false, 1)).toContain("no");
+  it("says how many threads the network runs on, and why only one without isolation", () => {
+    expect(describeIsolation(true, 4)).toBe("The network runs on 4 threads.");
+    expect(describeIsolation(true, 1)).toBe("The network runs on 1 thread.");
+    expect(describeIsolation(false, 1)).toContain("did not allow more");
   });
 });

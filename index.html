@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Quoridor</title>
-    <meta name="description" content="Play Quoridor against a bot in your browser, on 5x5 to 13x13 boards, with no server and no account." />
+    <meta name="description" content="Play Quoridor against a bot in your browser, on 5 × 5 to 13 × 13 boards, with no server and no account." />
     <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="data:," />
@@ -23,15 +23,14 @@
     <header class="topbar">
       <h1>Quoridor</h1>
       <div class="topbar-end">
-        <button id="network-retry" type="button" hidden>Retry download</button>
         <details id="network" class="network">
           <summary id="network-summary"><span id="network-dot" class="net-dot" aria-hidden="true"></span><span id="network-chip"></span><progress id="network-progress" aria-label="Network download progress" hidden></progress></summary>
           <div class="network-pop">
             <p id="network-text"></p>
             <p id="isolation" class="hint"></p>
+            <button id="network-retry" type="button" data-help="Downloads a network that failed again.">Retry download</button>
           </div>
         </details>
-        <button id="copy" class="quiet" type="button" title="The link holds the players and the moves">Copy link</button>
         <button id="theme" class="icon theme-toggle" type="button" aria-label="Switch theme">
           <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
           <svg class="moon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
@@ -46,34 +45,36 @@
           <section class="stage" aria-label="Game">
             <div class="board-row">
               <div id="eval" class="eval">
-                <div class="eval-end" data-tip="tip-bar" aria-hidden="true"><b id="eval-p2">–</b><span>P2</span></div>
+                <div class="eval-end" data-tip="tip-bar" aria-hidden="true"><b id="eval-p2"></b><span>P2</span></div>
                 <div class="eval-main" data-tip="tip-bar">
                   <div class="eval-ticks"><b id="tick-p1" class="tick p1" data-tip="tip-p1" tabindex="0" role="img" aria-label="Player 1's own estimate" aria-describedby="tip-p1" hidden>1</b></div>
-                  <div id="eval-meter" class="eval-track" data-tip="tip-bar" tabindex="0" role="meter" aria-label="Chance that player 1 wins, by the network" aria-valuemin="0" aria-valuemax="100" aria-describedby="tip-bar">
+                  <div id="eval-meter" class="eval-track" data-tip="tip-bar" tabindex="0" role="meter" aria-label="Player 1's chance to win, by the network" aria-valuemin="0" aria-valuemax="100" aria-describedby="tip-bar">
                     <span id="eval-fill" class="eval-fill"></span>
                     <span class="eval-even"></span>
                   </div>
                   <div class="eval-ticks right"><b id="tick-p2" class="tick p2" data-tip="tip-p2" tabindex="0" role="img" aria-label="Player 2's own estimate" aria-describedby="tip-p2" hidden>2</b></div>
                 </div>
-                <div class="eval-end" data-tip="tip-bar" aria-hidden="true"><span>P1</span><b id="eval-p1">–</b></div>
+                <div class="eval-end" data-tip="tip-bar" aria-hidden="true"><span>P1</span><b id="eval-p1"></b></div>
               </div>
               <svg id="board" class="board" tabindex="0" role="application" aria-describedby="board-help"></svg>
             </div>
             <p id="status" class="status" role="status" tabindex="-1"></p>
           </section>
+        </div>
 
+        <!-- Beside the board on a wide window, under it on a narrow one: the game controls, the players, then the moves. -->
+        <div class="side">
+          <!-- Every control is always here; one that cannot be used now is greyed out. Each has a blurb (data-help) that says what it does, and why not when it is greyed out. -->
           <section class="card game" aria-label="Game controls">
             <div class="row" role="group" aria-label="New game">
               <details id="view" class="view">
-                <summary>View</summary>
+                <summary data-help="Show or hide the evaluation bar and the best moves.">View</summary>
                 <div id="view-pop" class="view-pop" role="group" aria-label="View options">
-                  <label class="check"><input id="show-eval" type="checkbox" checked aria-describedby="show-eval-note" /> Evaluation bar</label>
-                  <p id="show-eval-note" class="hint"></p>
-                  <label class="check"><input id="analysis-toggle" type="checkbox" aria-describedby="analysis-off" /> Best moves, under the move list</label>
-                  <p id="analysis-off" class="hint" hidden>Best moves need the network.</p>
+                  <label class="check" data-help="The network's chance for each side to win, in the bar beside the board."><input id="show-eval" type="checkbox" checked /> Evaluation bar</label>
+                  <label class="check" data-help="The network's top three moves for the position shown, under the move list."><input id="analysis-toggle" type="checkbox" /> Best moves</label>
                 </div>
               </details>
-              <label class="inline">Board
+              <label class="inline" data-help="Board size for the next game. Press New game to start it.">Board
                 <select id="size">
                   <option value="5">5 × 5</option>
                   <option value="7">7 × 7</option>
@@ -82,103 +83,93 @@
                   <option value="13">13 × 13</option>
                 </select>
               </label>
-              <button id="new" type="button">New game</button>
+              <button id="new" type="button" data-help="Starts a new game on the chosen board, with the same players.">New game</button>
+              <button id="copy" type="button" data-help="Copies a link to this position, with both players. Opening it resumes the game from here.">Copy game link</button>
             </div>
             <div class="play-row">
-              <div id="bot-controls" class="bot-controls" role="group" aria-label="Bot game controls">
-                <button id="toggle" class="primary run" type="button">Start</button>
-                <div class="row step-row">
-                  <button id="step" type="button">Step</button>
-                  <label class="inline">Speed
-                    <select id="speed">
-                      <option value="slow">Slow</option>
-                      <option value="normal" selected>Normal</option>
-                      <option value="fast">Fast</option>
-                      <option value="instant">Instant</option>
-                    </select>
-                  </label>
-                </div>
-              </div>
-              <div id="person-controls" class="person-controls">
-                <button id="undo" type="button">Undo</button>
-              </div>
-              <div id="retry-row" class="row" hidden>
-                <button id="retry" type="button">Retry</button>
+              <button id="toggle" class="primary run" type="button" data-help="Starts two bots playing against each other, or pauses them.">Start</button>
+              <div class="row step-row">
+                <button id="step" type="button" data-help="Plays a single move while two bots are paused.">Step</button>
+                <button id="undo" type="button" data-help="Takes back your last move and the bot's reply.">Undo</button>
+                <button id="retry" type="button" data-help="Asks the bot for its move again.">Retry</button>
               </div>
             </div>
+            <div class="row speed-row">
+              <span id="speed-label">Speed</span>
+              <div id="speed" class="segmented" role="radiogroup" aria-labelledby="speed-label" data-help="The pause between two bots' moves: Slow, Medium and Quick wait so you can follow the game; Instant does not wait.">
+                <label><input type="radio" name="speed" value="slow" />Slow</label>
+                <label><input type="radio" name="speed" value="normal" checked />Medium</label>
+                <label><input type="radio" name="speed" value="fast" />Quick</label>
+                <label><input type="radio" name="speed" value="instant" />Instant</label>
+              </div>
+            </div>
+            <div id="auto" class="row auto" role="group" aria-label="Automatic games">
+              <label class="check" data-help="Starts the next game by itself when one ends, up to {autoGames} games: handy for watching bots play many games."><input id="auto-on" type="checkbox" checked /> Auto-play</label>
+              <label class="check" data-help="The players change sides after every game. Player 1 moves first, which is an advantage, so alternating keeps a series fair."><input id="auto-swap" type="checkbox" checked /> Alternate sides</label>
+              <label class="check" data-help="Each game starts with {openingMoves} random pawn moves, so two bots don't replay the same game every time."><input id="auto-opening" type="checkbox" checked /> Varied openings</label>
+              <span id="auto-line" class="auto-line"></span>
+              <button id="auto-cancel" type="button" aria-describedby="auto-line" data-help="Stops auto-play before the next game starts.">Cancel</button>
+            </div>
           </section>
-        </div>
 
-        <!-- Beside the board on a wide window, under it on a narrow one: the players, then the moves. -->
-        <div class="side">
           <section class="card players" aria-label="Players">
             <div id="seat-p1" class="seat">
               <span class="disc p1" aria-hidden="true">1</span>
               <div class="seat-body">
                 <div class="seat-head">
                   <label for="player-p1">Player 1</label>
+                  <span id="note-p1" class="seat-note"></span>
                   <span id="walls-p1" class="walls"></span>
                 </div>
                 <select id="player-p1" class="player"></select>
-                <div id="bot-p1" class="bot-settings" role="group" aria-label="Player 1 bot settings" hidden></div>
-                <p id="note-p1" class="seat-note"></p>
+                <div id="strength-p1" class="segmented strength" role="radiogroup" aria-label="Player 1 strength" data-help="How hard a network player searches: Fast looks at {fast} positions a move, Strong at {strong}, slower but stronger.">
+                  <label><input type="radio" name="strength-p1" value="fast" checked />Fast</label>
+                  <label><input type="radio" name="strength-p1" value="strong" />Strong</label>
+                </div>
               </div>
             </div>
-            <button id="swap" class="swap quiet" type="button"><span aria-hidden="true">&#8645;</span> Swap sides</button>
+            <button id="swap" class="swap quiet" type="button" data-help="Swaps which side each player plays, keeping the game as it is."><span aria-hidden="true">&#8645;</span> Swap sides</button>
             <div id="seat-p2" class="seat">
               <span class="disc p2" aria-hidden="true">2</span>
               <div class="seat-body">
                 <div class="seat-head">
                   <label for="player-p2">Player 2</label>
+                  <span id="note-p2" class="seat-note"></span>
                   <span id="walls-p2" class="walls"></span>
                 </div>
                 <select id="player-p2" class="player"></select>
-                <div id="bot-p2" class="bot-settings" role="group" aria-label="Player 2 bot settings" hidden></div>
-                <p id="note-p2" class="seat-note"></p>
+                <div id="strength-p2" class="segmented strength" role="radiogroup" aria-label="Player 2 strength" data-help="How hard a network player searches: Fast looks at {fast} positions a move, Strong at {strong}, slower but stronger.">
+                  <label><input type="radio" name="strength-p2" value="fast" checked />Fast</label>
+                  <label><input type="radio" name="strength-p2" value="strong" />Strong</label>
+                </div>
               </div>
             </div>
           </section>
 
           <section class="card review" aria-labelledby="moves-title">
-            <div class="review-head">
-              <h2 id="moves-title">Moves &amp; analysis</h2>
-            </div>
+            <h2 id="moves-title">Moves</h2>
             <div class="review-nav">
               <div class="row" role="group" aria-label="Step through the game">
-                <button id="step-first" class="icon" type="button" aria-label="First position" title="First position (Home)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3v10M13 3L6 8l7 5z"/></svg></button>
-                <button id="step-prev" class="icon" type="button" aria-label="Previous position" title="Previous position (Left arrow)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3L5 8l7 5z"/></svg></button>
-                <button id="step-next" class="icon" type="button" aria-label="Next position" title="Next position (Right arrow)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l7 5-7 5z"/></svg></button>
-                <button id="step-last" class="icon" type="button" aria-label="Latest position" title="Latest position (End)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3v10M3 3l7 5-7 5z"/></svg></button>
+                <button id="step-first" class="icon" type="button" aria-label="First position" data-help="First position (Home)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3v10M13 3L6 8l7 5z"/></svg></button>
+                <button id="step-prev" class="icon" type="button" aria-label="Previous position" data-help="Previous position (Left arrow)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3L5 8l7 5z"/></svg></button>
+                <button id="step-next" class="icon" type="button" aria-label="Next position" data-help="Next position (Right arrow)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l7 5-7 5z"/></svg></button>
+                <button id="step-last" class="icon" type="button" aria-label="Latest position" data-help="Latest position (End)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3v10M3 3l7 5-7 5z"/></svg></button>
               </div>
-              <button id="step-live" type="button" class="quiet">Back to live</button>
+              <button id="step-live" type="button" class="quiet" data-help="Goes back to the game's latest position, where it is played.">Back to live</button>
             </div>
             <p id="viewing" class="viewing"></p>
             <div class="moves-box">
               <ol id="moves" class="moves" aria-label="Moves in standard notation; choose one to see that position"></ol>
-              <p id="moves-empty" class="hint moves-empty">No moves yet. Each move appears here; choose one to see the board as it was then.</p>
+              <p id="moves-empty" class="hint moves-empty">No moves yet.</p>
             </div>
             <div id="analysis-box" class="analysis-box" hidden>
-              <h3>Best moves <span class="hint">share of the network's 32 searches</span></h3>
+              <h3 data-help="The network's share of a {analysis}-position search for each move: the more, the better it rates the move.">Best moves</h3>
               <ol id="analysis-lines" class="lines" aria-label="Best moves"></ol>
               <p id="analysis-note" class="hint"></p>
-              <p class="hint">The bar beside the board is the network's reading at 32 searches. The numbered markers are each bot's own estimate from its latest move.</p>
             </div>
           </section>
 
-          <div id="auto" class="card auto" role="group" aria-label="Automatic games">
-            <label class="check"><input id="auto-on" type="checkbox" checked /> Play the next game automatically</label>
-            <div class="auto-options">
-              <label class="check"><input id="auto-swap" type="checkbox" checked /> Swap sides each game</label>
-              <label class="check"><input id="auto-opening" type="checkbox" checked /> Varied openings</label>
-            </div>
-            <p class="hint">Up to 100 games. Player 1 moves first, which is an edge, so swap sides to compare bots fairly. Varied openings start each game with 4 random pawn moves.</p>
-            <div class="auto-status">
-              <span id="auto-line" class="auto-line"></span>
-              <button id="auto-cancel" class="off" type="button">Cancel</button>
-            </div>
-          </div>
-
-          <details id="how-to-move" class="card" hidden>
+          <details id="how-to-move" class="card">
             <summary>How to move</summary>
             <p id="board-help" class="hint">
               Click a cell to move your pawn, or a groove between cells to place a wall; on a touch screen tap a groove
@@ -192,41 +183,48 @@
 
       <!-- The page's full width under the game: the record of games and how the bots work. -->
       <div class="more">
-        <section id="games" class="card games" aria-labelledby="games-title" hidden>
+        <section id="games" class="card games" aria-labelledby="games-title">
           <h2 id="games-title">Games</h2>
-          <ul id="games-tally" class="tally" aria-label="Record per player"></ul>
-          <p class="hint">Score = wins + half the draws, per board size. Under about 20 games, differences are noise. Games with the same player on both sides, or with a seat changed part-way, are listed but not counted. The last 200 games are kept.</p>
-          <!-- Roles kept explicitly: a narrow card lays the rows out as blocks, which some browsers would otherwise stop reading as a table. -->
-          <table class="games-table" role="table">
-            <caption class="sr-only">Games finished, newest first. Open replaces the game on the board.</caption>
-            <thead role="rowgroup">
-              <tr role="row"><th scope="col" role="columnheader">Game</th><th scope="col" role="columnheader">Player 1</th><th scope="col" role="columnheader">Player 2</th><th scope="col" role="columnheader">Result</th><th scope="col" role="columnheader">Moves</th><th scope="col" role="columnheader"><span class="sr-only">Link</span></th></tr>
-              </thead>
-            <tbody id="games-rows" role="rowgroup"></tbody>
-          </table>
-          <button id="games-more" class="quiet games-more" type="button" aria-controls="games-rows" aria-expanded="false" hidden></button>
-          <div id="games-ask" class="games-ask off" role="group" aria-label="Replace the current game?">
-            <span id="games-ask-text"></span>
-            <button id="games-yes" type="button">Yes, open</button>
-            <button id="games-no" type="button">Cancel</button>
+          <p class="hint" data-help="Per board size. Under about 20 games, differences are noise. Games with the same player on both sides, or with a seat changed part-way, are listed but not counted. The last {keptGames} games are kept.">Score = wins + ½ draws.</p>
+          <!-- A fixed height whatever the number of games: the tally and the rows scroll inside it, so nothing around the card moves as games finish. -->
+          <div class="games-body">
+            <p id="games-empty" class="hint games-empty">No games yet.</p>
+            <ul id="games-tally" class="tally" aria-label="Record per player"></ul>
+            <!-- Roles kept explicitly: a narrow card lays the rows out as blocks, which some browsers would otherwise stop reading as a table. -->
+            <table class="games-table" role="table">
+              <caption class="sr-only">Games finished, newest first. Open replaces the game on the board.</caption>
+              <thead role="rowgroup">
+                <tr role="row"><th scope="col" role="columnheader">Game</th><th scope="col" role="columnheader">Player 1</th><th scope="col" role="columnheader">Player 2</th><th scope="col" role="columnheader">Result</th><th scope="col" role="columnheader">Moves</th><th scope="col" role="columnheader"><span class="sr-only">Link</span></th></tr>
+                </thead>
+              <tbody id="games-rows" role="rowgroup"></tbody>
+            </table>
           </div>
-          <div class="row games-foot">
-            <span class="hint">Open replaces the game on the board; if one is being played you are asked first.</span>
+          <!-- One row right under the list: Show all games and Clear history, and over them the question when Open needs one. -->
+          <div class="games-foot">
+            <button id="games-more" class="quiet games-more" type="button" aria-controls="games-rows" aria-expanded="false"></button>
             <button id="games-clear" class="quiet" type="button">Clear history</button>
+            <div id="games-ask" class="games-ask off" role="group" aria-label="Replace the current game?">
+              <span id="games-ask-text"></span>
+              <button id="games-yes" type="button">Yes, open</button>
+              <button id="games-no" type="button">Cancel</button>
+            </div>
           </div>
         </section>
 
+        <!-- One tab for the heuristic bots, then one per published network, added as each network's card is read (src/ui/view/about.ts). -->
         <section id="about" class="card about" aria-labelledby="about-title">
           <h2 id="about-title">About the bots</h2>
-          <p><b>Beginner and Normal</b> search ahead using shortest-path distances: how far each pawn is from its goal row, and how walls change that.</p>
-          <p><b>Strong and Max</b> search ahead with a neural network, a <b>convolutional</b> one. It reads the position and gives every move a score, and the whole position a chance to win.</p>
-          <div id="arch" class="arch" hidden>
-            <svg id="arch-diagram" class="arch-diagram" aria-hidden="true" focusable="false"></svg>
-            <ol id="arch-steps" class="arch-steps" aria-label="The network, from input to outputs"></ol>
-            <p id="arch-size" class="hint"></p>
+          <div id="about-tabs" class="tabs" role="tablist" aria-labelledby="about-title">
+            <button id="about-tab-0" type="button" role="tab" aria-selected="true" aria-controls="about-panel-0">Heuristic</button>
           </div>
-          <h3>What is a convolutional network?</h3>
-          <p>It looks at the board through a small window, 3 × 3 squares, that slides over every square, so a pattern it knows in one corner it knows anywhere. Each layer looks at the layer before it, so deeper layers see further: a wall several squares away, or a race between the two pawns. As the window does not depend on the size of the board, the same network can play several board sizes.</p>
+          <div id="about-panel-0" class="tab-panel" role="tabpanel" aria-labelledby="about-tab-0" tabindex="0">
+            <p><b>Beginner and Normal</b> search ahead with shortest paths: how far each pawn is from its goal row, and how a wall changes that. Fast and Strong search the same way, but rate positions with a network.</p>
+            <!-- Filled from the presets (src/ui/view/about.ts), so the numbers never drift from the bots. -->
+            <table class="levels">
+              <thead><tr><th scope="col">Level</th><th scope="col">Plays with</th><th scope="col">Positions a move</th></tr></thead>
+              <tbody id="about-levels"></tbody>
+            </table>
+          </div>
         </section>
       </div>
     </main>

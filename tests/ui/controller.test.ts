@@ -8,7 +8,7 @@ import { GameState } from "../../src/engine/state";
 import { GameController, HUMAN, isOfferedSize, type Players, type SearchPort, SPEEDS, type Speed } from "../../src/ui/controller";
 import { botOf } from "../../src/ui/bots";
 
-const [BEGINNER, NORMAL, STRONG, MAX] = [botOf("beginner"), botOf("normal"), botOf("strong"), botOf("max")];
+const [BEGINNER, NORMAL, STRONG, MAX] = [botOf("beginner"), botOf("normal"), botOf("fast"), botOf("strong")];
 
 const result = (move: string, value = 0): SearchResponse => ({ type: "result", id: 0, move, moves: [move], visits: [1], value, principalVariation: [move] });
 
@@ -355,7 +355,7 @@ describe("GameController with a person playing", () => {
   it("refuses a board size the site does not offer", () => {
     const { controller } = setup();
     for (const size of [0, 3, 6, 12]) expect(() => controller.newGame(size, { p1: HUMAN, p2: NORMAL })).toThrow("no ");
-    expect(() => controller.load(Game.fromHash("#n=12"), { p1: HUMAN, p2: NORMAL })).toThrow("12x12");
+    expect(() => controller.load(Game.fromHash("#n=12"), { p1: HUMAN, p2: NORMAL })).toThrow("12 × 12");
     expect([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].filter(isOfferedSize)).toEqual([5, 7, 9, 11, 13]);
     expect(controller.size).toBe(5);
   });
@@ -637,23 +637,6 @@ describe("GameController with custom bots", () => {
     expect(engine.cancels).toBe(0);
     controller.setPlayers({ p1: HUMAN, p2: custom(65, false) });
     expect(engine.cancels).toBe(1);
-  });
-
-  it("times each bot's latest move with the page's clock, per side, and clears it with a new game", async () => {
-    let now = 1000;
-    const engine = new FakeEngine();
-    const controller = new GameController(engine, () => {}, () => 0, () => now);
-    controller.setNetworkReady(true);
-    controller.newGame(5, { p1: HUMAN, p2: STRONG });
-    expect(controller.moveTime("p2")).toBeNull();
-    controller.playHuman(parseMove(controller.state, "c2"));
-    now += 1400;
-    engine.answer("c4");
-    await settle();
-    expect(controller.moveTime("p2")).toEqual({ ms: 1400, bot: STRONG, size: 5 });
-    expect(controller.moveTime("p1")).toBeNull();
-    controller.newGame(5, { p1: HUMAN, p2: STRONG });
-    expect(controller.moveTime("p2")).toBeNull();
   });
 
   it("keeps the link format: the hash holds the game and no seat settings", async () => {

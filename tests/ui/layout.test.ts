@@ -15,15 +15,15 @@ describe("page order", () => {
     for (const id of ["new", "toggle", "step", "speed", "undo", "retry"]) expect(at(`id="${id}"`), id).toBeLessThan(players);
   });
 
-  it("puts the game controls right under the board, in the board's own column, before the column beside it", () => {
+  it("puts the game controls first in the column beside the board, after the board and its status line", () => {
     const play = at('class="play"');
     const stage = at('class="stage"');
-    const game = at('class="card game"');
     const side = at('class="side"');
+    const game = at('class="card game"');
     expect(play).toBeLessThan(stage);
-    expect(stage).toBeLessThan(game);
-    expect(game).toBeLessThan(side);
-    expect(html.slice(stage, game)).not.toContain('class="card');
+    expect(stage).toBeLessThan(side);
+    expect(side).toBeLessThan(game);
+    expect(html.slice(side, game)).not.toContain('class="card');
   });
 
   it("puts both view choices in the View menu, the first of the game controls after the board", () => {
@@ -65,8 +65,9 @@ describe("the board's column", () => {
 describe("the Games card", () => {
   const games = html.slice(html.indexOf('id="games"'), html.indexOf("</section>", html.indexOf('id="games"')));
 
-  it("has no box that scrolls inside it, and a real table with a caption and column headers", () => {
-    expect(games).not.toMatch(/tabindex|role="region"|games-scroll/);
+  it("keeps one height whatever the number of games: the tally and the rows scroll in a fixed-height body; a real table with a caption and column headers", () => {
+    expect(games).toMatch(/<div class="games-body">[\s\S]*id="games-tally"[\s\S]*id="games-rows"/);
+    expect(css).toMatch(/\.games-body \{ position: relative; height: [0-9]+px; overflow-y: auto;/);
     expect(games).toContain('<table class="games-table" role="table">');
     expect(games).toMatch(/<caption[^>]*>Games finished, newest first/);
     expect(games.match(/scope="col" role="columnheader"/g)).toHaveLength(6);

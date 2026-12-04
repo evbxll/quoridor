@@ -1,6 +1,7 @@
-import { ANALYSIS_SIMULATIONS, type Analysis } from "../analysis";
+import type { Analysis } from "../analysis";
 import type { GameController } from "../controller";
 import { element } from "../dom";
+import { mainModelName } from "../bots";
 import { evalBar } from "../evalBar";
 import { barBlurb, markerBlurb } from "../evalTip";
 import type { Tooltips } from "../tooltip";
@@ -13,7 +14,7 @@ function setTip(id: string, text: string): void {
   if (tip.textContent !== text) tip.textContent = text;
 }
 
-const METER_LABEL = "Chance that player 1 wins, by the network";
+const METER_LABEL = "Player 1's chance to win, by the network";
 
 /** A meter needs a value; with none (no network at this size, or not ready) the bar is described as a picture, with the reason in its label. */
 function describeMeter(meter: HTMLElement, percent: number | null, text: string): void {
@@ -41,12 +42,12 @@ export class EvalView {
     this.shownPercent = null;
   }
 
-  /** `visible` says whether the bar is shown at all; `analysisChecked` is the View menu's "Best moves" choice. */
-  draw(controller: GameController, analysis: Analysis, visible: boolean, analysisChecked: boolean, tooltips: Tooltips): void {
+  /** `visible` says whether the bar is shown at all (the View menu's "Evaluation bar"); the bots' markers show with it. */
+  draw(controller: GameController, analysis: Analysis, visible: boolean, tooltips: Tooltips): void {
     const container = element("eval", HTMLElement);
     const meter = element("eval-meter", HTMLElement);
     // A person may hide the evaluation so as not to lean on it; two bots playing always show it.
-    const ticks = visible && (!controller.hasHuman || analysisChecked);
+    const ticks = visible;
     const bar = evalBar(analysis.view, this.shownPercent, ticks ? controller.opinions(analysis.ply) : null);
     container.classList.toggle("off", !visible);
     container.setAttribute("aria-hidden", String(!visible));
@@ -55,8 +56,8 @@ export class EvalView {
     container.classList.toggle("stale", bar.stale);
     describeMeter(meter, bar.percent, bar.label);
     element("eval-fill", HTMLElement).style.height = `${bar.percent ?? 0}%`;
-    element("eval-p1", HTMLElement).textContent = bar.percent === null ? "–" : `${bar.percent}%`;
-    element("eval-p2", HTMLElement).textContent = bar.percent === null ? "–" : `${100 - bar.percent}%`;
+    element("eval-p1", HTMLElement).textContent = bar.percent === null ? "" : `${bar.percent}%`;
+    element("eval-p2", HTMLElement).textContent = bar.percent === null ? "" : `${100 - bar.percent}%`;
     const sources = ticks ? controller.opinionSources(analysis.ply) : null;
     for (const side of SIDES) {
       const tick = element(`tick-${side}`, HTMLElement);
@@ -66,7 +67,7 @@ export class EvalView {
       setTip(`tip-${side}`, markerBlurb({ side, seat: controller.players[side], p1Percent: value, source: sources?.[side] ?? null, viewingPast: analysis.viewingPast }));
     }
     const status = analysis.view.status;
-    setTip("tip-bar", barBlurb({ percent: bar.percent, stale: bar.stale, unavailable: status === "unavailable", failed: status === "failed", ply: analysis.ply, moves: controller.moves.length, simulations: ANALYSIS_SIMULATIONS }));
+    setTip("tip-bar", barBlurb({ percent: bar.percent, stale: bar.stale, unavailable: status === "unavailable", failed: status === "failed", ply: analysis.ply, network: mainModelName() }));
     tooltips.refresh();
   }
 }

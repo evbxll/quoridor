@@ -43,7 +43,7 @@ export function checkInputShape(shape: InputShape, expected: InputExpectation): 
   }
   for (const axis of [height, width]) {
     if (expected.fixedSize !== null && typeof axis === "number" && axis !== expected.fixedSize) {
-      throw new Error(`This model is fixed to ${axis}x${axis} boards; its card says ${expected.fixedSize}x${expected.fixedSize}, so it cannot play this model`);
+      throw new Error(`This model is fixed to ${axis} × ${axis} boards; its card says ${expected.fixedSize} × ${expected.fixedSize}, so it cannot play this network`);
     }
   }
 }
@@ -77,7 +77,7 @@ export async function createOrtNetwork(ort: OrtRuntime, model: Uint8Array, optio
   return {
     planes: expected.planes,
     async infer(planes, size) {
-      if (expected.fixedSize !== null && size !== expected.fixedSize) throw new Error(`This model plays ${expected.fixedSize}x${expected.fixedSize} only, not ${size}x${size}`);
+      if (expected.fixedSize !== null && size !== expected.fixedSize) throw new Error(`This network plays ${expected.fixedSize} × ${expected.fixedSize} only, not ${size} × ${size}`);
       const input = new ort.Tensor("float32", planes, [1, expected.planes, size, size]);
       const output = await session.run({ input }, FETCHES);
       // Copy: the runtime may reuse its output buffers, and the evaluator caches the policy.

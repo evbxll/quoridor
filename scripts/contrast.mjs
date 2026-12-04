@@ -25,7 +25,7 @@ export const PAIRS = /** @type {[string, string, keyof typeof LEVEL, string][]} 
   ["label", "cell", "text", "coordinate labels on squares"],
   ["pawn-text", "p1", "text", "numeral on player 1's pawn, disc and marker"],
   ["pawn-text", "p2", "text", "numeral on player 2's pawn, disc and marker"],
-  ["on-accent", "accent", "text", "Start / Pause"],
+  ["on-accent", "accent", "text", "Start / Pause, the chosen speed"],
   ["card", "text", "text", "hover blurbs on the eval bar (card colour on a text-colour ground)"],
   ["wall", "cell", "graphic", "neutral wall against squares"],
   ["wall", "board", "graphic", "neutral wall against the board"],

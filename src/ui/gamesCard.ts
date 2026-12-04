@@ -1,8 +1,9 @@
 import { recordHash } from "./address";
-import { element } from "./dom";
+import { element, onPress, setEnabled } from "./dom";
+import { drawHelp } from "./tooltip";
 import { OpenConfirm } from "./confirmOpen";
 import { modelName } from "./bots";
-import { type GameHistory, type GameRecord, isMirror, resultText, seatNames } from "./history";
+import { type GameHistory, type GameRecord, resultText, seatNames } from "./history";
 
 /** How long "Clear history" waits for its second press, in milliseconds. */
 const ARMED_MS = 5000;
@@ -44,16 +45,17 @@ export const openLink = (game: GameRecord): { href: string; label: string } => (
 });
 
 /** Why a game is listed but not counted, in words after the result. */
-const notes = (game: GameRecord): string => (game.seatChanged ? " (seat changed)" : "") + (isMirror(game) ? " (mirror match)" : "");
+const notes = (game: GameRecord): string => (game.seatChanged ? " (players changed)" : "");
 
 const percent = (share: number): string => `${Math.round(share * 100)}%`;
 
-/** The "Games" card: the tally per player, then the latest games finished, newest first, with all of them a button away. Shown once there is one. Built with text nodes only. */
+/** The "Games" card: the tally per player, then the latest games finished, newest first, with all of them a button away; until a game is finished, a line that says so. Built with text nodes only. */
 export class GamesCard {
   private readonly card = element("games", HTMLElement);
   private readonly tally = element("games-tally", HTMLUListElement);
   private readonly body = element("games-rows", HTMLTableSectionElement);
   private readonly more = element("games-more", HTMLButtonElement);
+  private readonly empty = element("games-empty", HTMLElement);
   private showAll = false;
   private readonly clearButton = element("games-clear", HTMLButtonElement);
   private drawn = "";
@@ -79,7 +81,7 @@ export class GamesCard {
       if (link === null || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       if (this.confirm.request(Number(link.dataset["game"])) === "asking") {
-        this.announce(`Replace the current game with game ${link.dataset["game"]}? Choose Yes, open, or Cancel.`);
+        this.announce(`Replace the current game with game ${link.dataset["game"]}? Press Yes, open, or Cancel.`);
         this.yes.focus();
       }
     });
@@ -91,7 +93,7 @@ export class GamesCard {
     this.ask.addEventListener("focusout", (event) => {
       if (!(event.relatedTarget instanceof Node && this.ask.contains(event.relatedTarget))) this.confirm.cancel();
     });
-    this.more.addEventListener("click", () => {
+    onPress(this.more, () => {
       this.showAll = !this.showAll;
       this.draw();
     });
@@ -102,7 +104,7 @@ export class GamesCard {
   /** Redraws if the games changed. Safe to call after every change to the page. */
   draw(): void {
     const games = this.history.games;
-    this.card.hidden = games.length === 0;
+    this.empty.hidden = games.length > 0;
     const signature = `${drawSignature(games)}|${this.showAll}`;
     if (signature === this.drawn) return;
     this.drawn = signature;
@@ -139,9 +141,11 @@ export class GamesCard {
         return row;
       }),
     );
-    this.more.hidden = games.length <= LATEST;
+    // Always there, greyed out while every game is listed anyway.
+    setEnabled(this.more, games.length > LATEST);
+    drawHelp(this.more, games.length > LATEST ? "" : `${LATEST} games or fewer: all are listed`);
     this.more.setAttribute("aria-expanded", String(this.showAll));
-    this.more.textContent = this.showAll ? `Show the latest ${LATEST} only` : `Show all ${games.length} games`;
+    this.more.textContent = this.showAll ? `Show the latest ${LATEST} only` : games.length > LATEST ? `Show all ${games.length} games` : "Show all games";
   }
 
   /** Hands the game to the page to put on the board, and lets the keyboard go to the page. */
@@ -183,7 +187,7 @@ export class GamesCard {
     this.armed = on;
     if (this.disarm !== null) clearTimeout(this.disarm);
     this.disarm = on ? setTimeout(() => this.setArmed(false), ARMED_MS) : null;
-    this.clearButton.textContent = on ? "Press again to clear" : "Clear history";
+    this.clearButton.textContent = on ? "Confirm clear" : "Clear history";
     this.clearButton.classList.toggle("armed", on);
   }
 }

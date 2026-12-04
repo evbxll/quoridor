@@ -2,6 +2,7 @@ import type { Analysis } from "../analysis";
 import { type GameController, sideOf } from "../controller";
 import { element, setEnabled } from "../dom";
 import { moveRows } from "../status";
+import { drawHelp } from "../tooltip";
 
 /** Says which position is on the board: the latest, or an earlier one with the way back. Not read aloud with each change; the board's label carries it. */
 export function drawViewing(controller: GameController, analysis: Analysis): void {
@@ -9,8 +10,11 @@ export function drawViewing(controller: GameController, analysis: Analysis): voi
   const past = analysis.viewingPast;
   const note = element("viewing", HTMLElement);
   note.classList.toggle("past", past);
-  note.textContent = past ? `Viewing ${analysis.where}` : count === 0 ? "The start of the game." : `Live: move ${count} of ${count}.`;
-  element("step-live", HTMLButtonElement).classList.toggle("live", !past);
+  note.textContent = past ? `Earlier position: ${analysis.where}.` : count === 0 ? "Start of the game." : `Latest position: move ${count}.`;
+  // Back to live is always there, greyed out at the latest position.
+  const live = element("step-live", HTMLButtonElement);
+  setEnabled(live, past);
+  drawHelp(live, past ? "" : "Already at the latest position");
   setEnabled(element("step-first", HTMLButtonElement), analysis.ply > 0);
   setEnabled(element("step-prev", HTMLButtonElement), analysis.ply > 0);
   setEnabled(element("step-next", HTMLButtonElement), analysis.ply < count);

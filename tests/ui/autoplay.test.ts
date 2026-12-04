@@ -106,11 +106,11 @@ describe("AutoPlay", () => {
     expect(auto.active).toBe(true);
   });
 
-  it("plays a fresh game as it is when openings are off, or when auto-play is off", () => {
+  it("varies a fresh game's opening without auto-play too, and plays it as it is when openings are off", () => {
     const off = setup();
     off.auto.enabled = false;
     off.auto.start();
-    expect(off.host.loads).toEqual([]);
+    expect(off.host.loads).toHaveLength(1);
     expect(off.host.starts).toBe(1);
     expect(off.auto.active).toBe(false);
     const plain = setup();
@@ -130,7 +130,7 @@ describe("AutoPlay", () => {
     settle(auto);
     expect(auto.countdown).toBe(COUNTDOWN_SECONDS);
     expect(auto.message).toBe("Next game in 3 s");
-    expect(auto.takeAnnouncement()).toBe("Next game in 3 seconds. Choose Cancel to stop.");
+    expect(auto.takeAnnouncement()).toBe("Next game in 3 seconds. Press Cancel to stop.");
     expect(auto.takeAnnouncement()).toBeNull();
     clock.tick();
     expect(auto.message).toBe("Next game in 2 s");

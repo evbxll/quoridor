@@ -23,15 +23,29 @@ export function openRecordAt(record: GameRecord, navigation: Navigation, open: (
   return open(hash);
 }
 
+/** What the copy button says, and for how long it says how a copy went. */
+const COPY_LABEL = "Copy game link";
+const COPIED_MS = 1500;
+
 /** Rewrites the address bar to `hash` if it differs. Some browsers throw if the address is rewritten too often, and a progress bar needs no new address. */
 export function syncAddress(hash: string): void {
   if (location.hash !== hash) history.replaceState(null, "", hash);
 }
 
-/** Copies the page's address to the clipboard and says how it went. */
-export function copyLink(announce: (text: string) => void): void {
+/** Copies the page's address to the clipboard and says how it went, aloud and on the button: "Copied" or "Copy failed" for a moment, at the button's fixed width. */
+export function copyLink(announce: (text: string) => void, button: HTMLButtonElement): void {
+  const show = (text: string): void => {
+    button.textContent = text;
+    setTimeout(() => (button.textContent = COPY_LABEL), COPIED_MS);
+  };
   navigator.clipboard.writeText(location.href).then(
-    () => announce("Link copied."),
-    () => announce("Could not copy; the link is in the address bar."),
+    () => {
+      show("Copied");
+      announce("Link copied.");
+    },
+    () => {
+      show("Copy failed");
+      announce("Could not copy; the link is in the address bar.");
+    },
   );
 }

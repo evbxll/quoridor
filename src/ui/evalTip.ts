@@ -1,22 +1,7 @@
-import { type Bot, botLabel, modelName, sameBot } from "./bots";
+import { botLabel, sameBot } from "./bots";
 import { type OpinionSource, type Player, type Side, HUMAN } from "./controller";
 
 const NUMBER: Readonly<Record<Side, number>> = { p1: 1, p2: 2 };
-
-const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? "" : "s"}`;
-
-/** A bot in words for a blurb: "Strong (neural net), 32 simulations"; a gallery model is named after: "Strong (neural net), 32 simulations, Conv, gen 50". */
-export function botKind(bot: Bot): string {
-  const model = bot.engine === "network" && bot.model !== undefined ? `, ${modelName(bot.model)}` : "";
-  return `${botLabel(bot)}, ${plural(bot.simulations, "simulation")}${model}`;
-}
-
-/** A player 1 share in whole percent as both players' numbers: "41% for Player 2 (59% for Player 1)", the named side first. */
-function bothWays(side: Side, p1Percent: number): string {
-  const own = side === "p1" ? p1Percent : 100 - p1Percent;
-  const other = 100 - own;
-  return `${own}% for Player ${NUMBER[side]} (${other}% for Player ${NUMBER[side === "p1" ? "p2" : "p1"]})`;
-}
 
 /** What a bot's marker beside the eval bar says. */
 export interface MarkerInput {
@@ -40,14 +25,12 @@ export interface MarkerInput {
 export function markerBlurb(input: MarkerInput): string {
   const { side, seat, p1Percent, source, viewingPast } = input;
   const who = `Player ${NUMBER[side]}`;
-  if (p1Percent === null || source === null) {
-    return seat === HUMAN ? `No reading: ${who} is a person, not a bot.` : `No reading yet: ${who} has not searched.`;
-  }
-  const rated = `rated the position at ${bothWays(side, p1Percent)} when it searched for its move ${source.move}, before playing it`;
-  const upTo = viewingPast ? " (the latest search up to the position you are viewing)" : "";
-  if (seat !== HUMAN && sameBot(seat, source.bot)) return `${who}, ${botKind(source.bot)}, ${rated}${upTo}.`;
-  const now = seat === HUMAN ? "a person" : `a bot: ${botKind(seat)}`;
-  return `${who}'s previous bot, ${botKind(source.bot)}, ${rated}${upTo}. ${who} is now ${now}.`;
+  if (p1Percent === null || source === null) return seat === HUMAN ? `${who} is a person: no estimate.` : `${who} has not moved yet.`;
+  const own = side === "p1" ? p1Percent : 100 - p1Percent;
+  const when = viewingPast ? "the latest estimate up to this position" : "its latest estimate";
+  const estimate = `${botLabel(source.bot)} gave ${who} ${own}% to win before move ${source.move} (${when}).`;
+  if (seat !== HUMAN && sameBot(seat, source.bot)) return estimate;
+  return `${estimate} ${who} is now ${seat === HUMAN ? "a person" : botLabel(seat)}.`;
 }
 
 /** What the eval bar itself says. */
@@ -62,31 +45,20 @@ export interface BarInput {
   readonly failed: boolean;
   /** Moves played before the position the bar reads (0 is the start). */
   readonly ply: number;
-  /** Moves played in the game, so a reading of the latest position can be said so. */
-  readonly moves: number;
-  /** Simulations of the analysis search. */
-  readonly simulations: number;
+  /** The network that reads the position, by name. */
+  readonly network: string;
 }
 
-function positionName(ply: number, moves: number): string {
-  if (ply === 0) return moves === 0 ? "the starting position" : "the starting position (before move 1)";
-  return ply === moves ? `the current position (after move ${ply})` : `the position after move ${ply}`;
-}
+/** The position the bar reads, in words: "the start", "move 14". */
+const positionName = (ply: number): string => (ply === 0 ? "the start" : `move ${ply}`);
 
-/**
- * The blurb for the eval bar and its percentages. The bar is the Analysis
- * search: the network reads the position on the board with its own search,
- * apart from the searches the players make for their moves.
- */
+/** The blurb for the eval bar and its percentages, short and plain: by which network, at which move, each side's chance. */
 export function barBlurb(input: BarInput): string {
-  const { percent, stale, unavailable, failed, ply, moves, simulations } = input;
-  const where = positionName(ply, moves);
-  if (unavailable) return "No network reading: the network is not ready.";
-  if (percent === null) return failed ? `No network reading for ${where}: the search failed.` : `No network reading yet: the network is reading ${where}.`;
-  const numbers = `${percent}% for Player 1, ${100 - percent}% for Player 2`;
-  if (stale) {
-    const reason = failed ? "could not read" : "is reading";
-    return `Network reading (Analysis) of the previous position: ${numbers}. It ${reason} ${where}.`;
-  }
-  return `Network reading (Analysis) of ${where}: ${numbers}. Made by the analysis search with the network (${plural(simulations, "simulation")}), apart from the players' own searches.`;
+  const { percent, stale, unavailable, failed, ply, network } = input;
+  const where = positionName(ply);
+  if (unavailable) return "No estimate: the network is not ready.";
+  if (percent === null) return failed ? `No estimate for ${where}: the search failed.` : `Reading ${where}…`;
+  const numbers = `Player 1 ${percent}%, Player 2 ${100 - percent}%`;
+  if (stale) return `${numbers} before ${where}. ${failed ? `Could not read ${where}.` : `Reading ${where}…`}`;
+  return `${network} at ${where}: ${numbers}.`;
 }

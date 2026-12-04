@@ -1,49 +1,41 @@
-import { type Bot, botOf, type EngineKind, PRESETS, presetOf, withModel } from "./bots";
+import { type Bot, botOf, type PresetId, snapToPreset, withModel } from "./bots";
 import { HUMAN, type Player } from "./controller";
+import { MAIN_MODEL } from "./modelInfo";
 
-/** The value of a seat select's Custom entry for an engine: it names a bot whose settings match no preset of that engine. The entry exists, disabled, only while a bot is Custom. */
-export const CUSTOM: Readonly<Record<EngineKind, string>> = { heuristic: "custom-heuristic", network: "custom-network" };
+/** The heuristic levels a seat's picker offers, by preset. */
+export const HEURISTIC_CHOICES: readonly PresetId[] = ["beginner", "normal"];
 
-/** The seat select's groups, in order: the engine, and the presets it offers. */
-export const ENGINE_GROUPS: readonly { readonly engine: EngineKind; readonly label: string }[] = [
-  { engine: "heuristic", label: "Heuristic" },
-  { engine: "network", label: "Neural network" },
-];
+/** A network player's strength: its search budget, the Fast (32 simulations) or the Strong (200) preset. */
+export type Strength = "fast" | "strong";
+export const STRENGTHS: readonly Strength[] = ["fast", "strong"];
 
-/** The entry the seat select shows for a player: Human, the bot's preset, or the Custom entry of the bot's engine (present only while the bot is Custom). */
+/** The prefix of a picker entry that seats a network: `net:` and the model id, or nothing after it for the board's main network. */
+const NETWORK = "net:";
+
+/** The picker entry for a network model (`MAIN_MODEL` for the board's main network). */
+export const networkChoice = (model: string): string => `${NETWORK}${model}`;
+
+/** The entry a seat's picker shows for a player: Human, a heuristic level, or the network it plays with. */
 export function choiceOf(player: Player): string {
   if (player === HUMAN) return HUMAN;
-  return presetOf(player)?.id ?? CUSTOM[player.engine];
+  return player.engine === "network" ? networkChoice(player.model ?? MAIN_MODEL) : snapToPreset(player).id;
 }
+
+/** A network player's strength: the nearer of Fast and Strong. */
+export const strengthOf = (bot: Bot): Strength => (snapToPreset(bot).id === "strong" ? "strong" : "fast");
+
+/** The network player with this strength, keeping its model. */
+export const withStrength = (bot: Bot, strength: Strength): Bot => withModel(botOf(strength), bot.model);
 
 /**
- * The player that choosing an entry of the seat select seats, from the seat's current player.
- *
- * A preset sets the engine, the simulations and the move choice. The network model is kept only from a
- * network bot to a network preset (Strong to Max and back); every other change drops it, so a heuristic
- * bot never carries one, and a network bot chosen from Human or a heuristic plays the main model. A Custom
- * entry only names the current settings, so choosing it changes nothing (null).
+ * The player that choosing an entry of the picker seats: a person, a heuristic level, or a network at the seat's
+ * kept `strength` (which outlives a detour through Human or a heuristic level). An entry that is
+ * no choice changes nothing (null).
  */
-export function playerAfterChoice(current: Player, choice: string): Player | null {
+export function playerAfterChoice(choice: string, strength: Strength): Player | null {
   if (choice === HUMAN) return HUMAN;
-  const preset = PRESETS.find((candidate) => candidate.id === choice);
-  if (preset === undefined) return null;
-  const bot = botOf(preset.id);
-  const model = current !== HUMAN && current.engine === "network" && bot.engine === "network" ? current.model : undefined;
-  return model === undefined ? bot : { ...bot, model };
-}
-
-/** What a seat holds: a person or its bot, and the gallery model a network bot searches with (undefined: the main one). */
-export interface SeatState {
-  readonly human: boolean;
-  /** The bot shown when the seat is not a person, without its model. */
-  readonly bot: Bot;
-  readonly model: string | undefined;
-}
-
-/** The seat after choosing an entry of its select, or null for a Custom entry (nothing changes). A person holds no model. */
-export function seatAfterChoice(state: SeatState, choice: string): SeatState | null {
-  const next = playerAfterChoice(state.human ? HUMAN : withModel(state.bot, state.model), choice);
-  if (next === null) return null;
-  return next === HUMAN ? { human: true, bot: state.bot, model: undefined } : { human: false, bot: withModel(next, undefined), model: next.model };
+  if (HEURISTIC_CHOICES.some((id) => id === choice)) return botOf(choice as PresetId);
+  if (!choice.startsWith(NETWORK)) return null;
+  const model = choice.slice(NETWORK.length);
+  return withModel(botOf(strength), model === MAIN_MODEL ? undefined : model);
 }
