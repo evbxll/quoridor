@@ -104,12 +104,12 @@ describe("a model the board does not offer", () => {
   });
 
   it("is said in one sentence for both seats, naming who plays instead", () => {
-    const name = (id: string): string => `model ${id}`;
+    const name = (id: string): string => (id === "" ? "Neural network" : `Model ${id}`);
     expect(fallbackSentence(players("fc", "fc"), players(undefined, undefined), 7, name, "conv")).toBe(
-      "Model fc does not play 7 × 7, so player 1 plays model conv; Model fc does not play 7 × 7, so player 2 plays model conv.",
+      "Model fc does not play 7 × 7, so Player 1 plays Model conv; Model fc does not play 7 × 7, so Player 2 plays Model conv.",
     );
     expect(fallbackSentence(players("fc", undefined), { p1: botOf("normal"), p2: botOf("normal") }, 13, name, null)).toBe(
-      "Model fc does not play 13 × 13, so player 1 plays Normal; The network does not play 13 × 13, so player 2 plays Normal.",
+      "Model fc does not play 13 × 13, so Player 1 plays Normal; Neural network does not play 13 × 13, so Player 2 plays Normal.",
     );
   });
 

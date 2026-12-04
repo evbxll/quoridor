@@ -1,6 +1,7 @@
-import { ANALYSIS_SIMULATIONS, type Analysis } from "../analysis";
+import type { Analysis } from "../analysis";
 import type { GameController } from "../controller";
 import { element } from "../dom";
+import { mainModelName } from "../bots";
 import { evalBar } from "../evalBar";
 import { barBlurb, markerBlurb } from "../evalTip";
 import type { Tooltips } from "../tooltip";
@@ -66,7 +67,7 @@ export class EvalView {
       setTip(`tip-${side}`, markerBlurb({ side, seat: controller.players[side], p1Percent: value, source: sources?.[side] ?? null, viewingPast: analysis.viewingPast }));
     }
     const status = analysis.view.status;
-    setTip("tip-bar", barBlurb({ percent: bar.percent, stale: bar.stale, unavailable: status === "unavailable", failed: status === "failed", ply: analysis.ply, moves: controller.moves.length, simulations: ANALYSIS_SIMULATIONS }));
+    setTip("tip-bar", barBlurb({ percent: bar.percent, stale: bar.stale, unavailable: status === "unavailable", failed: status === "failed", ply: analysis.ply, network: mainModelName() }));
     tooltips.refresh();
   }
 }

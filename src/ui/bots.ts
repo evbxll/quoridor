@@ -56,42 +56,41 @@ const sameSettings = (a: Bot, b: Bot): boolean => a.engine === b.engine && a.sim
 /** Whether two bots are the same bot: the same settings and the same model (absent: the main model). */
 export const sameBot = (a: Bot, b: Bot): boolean => sameSettings(a, b) && (a.model ?? null) === (b.model ?? null);
 
-/**
- * The preset the bot matches, or null: the bot is then Custom. A bot matches a preset when engine, simulations
- * and vary are all equal. The model is chosen apart from the level (the Network select), so it is not compared:
- * a preset keeps its name with any model.
- */
-export function presetOf(bot: Bot): Preset | null {
-  return PRESETS.find((candidate) => sameSettings(candidate, bot)) ?? null;
-}
-
-/** The engine in two words for a name: "heuristic" or "neural net". */
-export const engineName = (engine: EngineKind): string => (engine === "network" ? "neural net" : "heuristic");
-
-/**
- * The bot's name wherever the page shows one, with its engine so that it reads at a glance: "Normal (heuristic)",
- * "Fast (neural net)", "Custom (neural net)". The level is its preset's, or Custom when it matches none.
- */
-export const botLabel = (bot: Bot): string => `${presetOf(bot)?.label ?? "Custom"} (${engineName(bot.engine)})`;
 
 const modelLabels = new Map<string, string>();
+/** The model a network bot that names none plays with (the board's main model), or null before the index is read. */
+let mainModel: string | null = null;
+/** What a network is called before the page has read its card. */
+export const NETWORK_NAME = "Neural network";
 
 /** Remembers how a model is called in words (from its card), for the summaries and blurbs that name it. */
 export function setModelLabel(id: string, label: string): void {
   modelLabels.set(id, label);
 }
 
-/** A model's name in words: its label if the page has one. A model whose card the page has not read is "the chosen network": an id is never shown or said. */
-export const modelName = (id: string): string => modelLabels.get(id) ?? "the chosen network";
-
-/** A name at the start of a sentence. */
-export const capitalized = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
-
-/** The bot's settings in words, after its name: "32 searches a move, varied"; a gallery model is named, the main model is not. */
-export function botSummary(bot: Bot): string {
-  const model = bot.engine === "network" && bot.model !== undefined ? `, ${modelName(bot.model)}` : "";
-  return `${bot.simulations} searches a move${bot.vary ? ", varied" : ""}${model}`;
+/** Remembers which model plays for a network bot that names none, so that bot is called by that model's name too. */
+export function setMainModel(id: string | null): void {
+  mainModel = id;
 }
+
+/** A model's name in words: its label if the page has one, else "Neural network"; an id is never shown or said. */
+export const modelName = (id: string): string => modelLabels.get(id) ?? NETWORK_NAME;
+
+/** The name of the network a bot that names none plays with. */
+export const mainModelName = (): string => (mainModel === null ? NETWORK_NAME : modelName(mainModel));
+
+/**
+ * The one name of a bot, used everywhere the page shows one (seat summaries, status line, games, blurbs): a heuristic
+ * bot by its level ("Beginner", "Normal"), a network bot by its model and strength ("Convolutional (Fast)"). A bot
+ * whose settings match no preset (an old record) is named by the nearest one.
+ */
+export function botLabel(bot: Bot): string {
+  const level = snapToPreset(bot).label;
+  if (bot.engine === "heuristic") return level;
+  const id = bot.model ?? mainModel;
+  return `${id === null ? NETWORK_NAME : modelName(id)} (${level})`;
+}
+
 
 /** The bot with `model` set (absent for the main model); a heuristic bot takes none. */
 export function withModel(bot: Bot, model: string | undefined): Bot {
@@ -119,8 +118,8 @@ export function snapToPreset(bot: Bot): Preset {
   return own.reduce((best, preset) => (distance(preset) < distance(best) ? preset : best), own[0]!);
 }
 
-/** What a bot does, in one short line for the seat picker's blurb: "Searches 100 positions a move by shortest-path distances". */
+/** What a bot does, in one short line for the seat picker's blurb: "Shortest-path search, 100 positions a move". */
 export function botDescription(bot: Bot): string {
-  const how = bot.engine === "network" ? `A neural network searching ${bot.simulations} positions a move` : `Searches ${bot.simulations} positions a move by shortest-path distances`;
-  return `${how}${bot.vary ? ", with varied picks" : ""}`;
+  const how = bot.engine === "network" ? "Neural network search" : "Shortest-path search";
+  return `${how}, ${bot.simulations} positions a move${bot.vary ? ", picked loosely" : ""}`;
 }

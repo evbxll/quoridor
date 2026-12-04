@@ -1,15 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   botDescription,
   botLabel,
   botOf,
-  botSummary,
+  modelName,
+  NETWORK_NAME,
   capFor,
-  engineName,
   minVisitShareOf,
   NETWORK_VARY_MIN_VISIT_SHARE,
   PRESETS,
-  presetOf,
+  setMainModel,
+  setModelLabel,
   snapToPreset,
   temperatureOf,
   withModel,
@@ -33,66 +34,38 @@ describe("presets", () => {
     for (const preset of PRESETS) expect(snapToPreset(botOf(preset.id))).toBe(preset);
   });
 
-  it("say what each plays with", () => {
-    expect(PRESETS.map(botSummary)).toEqual([
-      "5 searches a move, varied",
-      "100 searches a move",
-      "32 searches a move",
-      "200 searches a move",
-    ]);
-  });
-
-  it("each have a one-line description for the seat picker's blurb, with no rating in it", () => {
+  it("each have a one-line description for the seat picker's blurb, in positions a move, with no rating in it", () => {
     expect(PRESETS.map(botDescription)).toEqual([
-      "Searches 5 positions a move by shortest-path distances, with varied picks",
-      "Searches 100 positions a move by shortest-path distances",
-      "A neural network searching 32 positions a move",
-      "A neural network searching 200 positions a move",
+      "Shortest-path search, 5 positions a move, picked loosely",
+      "Shortest-path search, 100 positions a move",
+      "Neural network search, 32 positions a move",
+      "Neural network search, 200 positions a move",
     ]);
     for (const preset of PRESETS) expect(botDescription(preset)).not.toMatch(/elo|rating|ladder/i);
   });
 });
 
 describe("a bot's name", () => {
-  const normal = botOf("normal");
-  const strong = botOf("fast");
+  afterEach(() => setMainModel(null));
 
-  it("is its preset's level and its engine: Beginner/Normal (heuristic), Strong/Strong (neural net)", () => {
-    expect(PRESETS.map(botLabel)).toEqual(["Beginner (heuristic)", "Normal (heuristic)", "Fast (neural net)", "Strong (neural net)"]);
-    expect(engineName("heuristic")).toBe("heuristic");
-    expect(engineName("network")).toBe("neural net");
+  it("is its level for a heuristic bot, and its model with its strength for a network bot", () => {
+    setModelLabel("conv", "Convolutional");
+    setModelLabel("dense", "Fully connected");
+    setMainModel("conv");
+    expect(PRESETS.map(botLabel)).toEqual(["Beginner", "Normal", "Convolutional (Fast)", "Convolutional (Strong)"]);
+    expect(botLabel(withModel(botOf("strong"), "dense"))).toBe("Fully connected (Strong)");
   });
 
-  it("is Custom, with the engine, when engine, simulations and vary together match no preset", () => {
-    expect(presetOf({ ...normal, simulations: 200 })).toBeNull();
-    expect(botLabel({ ...normal, simulations: 200 })).toBe("Custom (heuristic)");
-    expect(botLabel({ ...normal, vary: true })).toBe("Custom (heuristic)");
-    expect(botLabel({ ...strong, simulations: 64 })).toBe("Custom (neural net)");
-    expect(botLabel({ ...strong, vary: true })).toBe("Custom (neural net)");
-    expect(botLabel({ engine: "network", simulations: 1, vary: false })).toBe("Custom (neural net)");
+  it("is Neural network before the model's card is read, never an id", () => {
+    expect(botLabel(botOf("fast"))).toBe("Neural network (Fast)");
+    expect(botLabel(withModel(botOf("fast"), "unread-model-id"))).toBe("Neural network (Fast)");
+    expect(modelName("unread-model-id")).toBe(NETWORK_NAME);
   });
 
-  it("depends on the engine as well: the same simulations on the other engine are Custom", () => {
-    expect(botLabel({ engine: "network", simulations: 100, vary: false })).toBe("Custom (neural net)");
-    expect(botLabel({ engine: "heuristic", simulations: 32, vary: false })).toBe("Custom (heuristic)");
-    expect(botLabel({ engine: "heuristic", simulations: 200, vary: false })).toBe("Custom (heuristic)");
-  });
-
-  it("does not depend on the model, which is chosen apart from the level", () => {
-    expect(botLabel(withModel(strong, "some-gallery-model"))).toBe("Fast (neural net)");
-    expect(botLabel(withModel({ ...strong, simulations: 64 }, "some-gallery-model"))).toBe("Custom (neural net)");
-  });
-
-  it("is Custom while its settings are off a preset (a game kept from before), the preset's name again when its values return", () => {
-    const names = [
-      { ...strong, simulations: 64 },
-      { ...strong, simulations: 200 },
-      { ...strong, simulations: 32 },
-      { ...strong, vary: true },
-      { ...strong, vary: false },
-    ].map(botLabel);
-    expect(names).toEqual(["Custom (neural net)", "Strong (neural net)", "Fast (neural net)", "Custom (neural net)", "Fast (neural net)"]);
-    expect([5, 1, 5].map((simulations) => botLabel({ engine: "heuristic", simulations, vary: true }))).toEqual(["Beginner (heuristic)", "Custom (heuristic)", "Beginner (heuristic)"]);
+  it("names a bot whose settings match no preset (a game kept from before) by the nearest one", () => {
+    expect(botLabel({ ...botOf("normal"), simulations: 200 })).toBe("Normal");
+    expect(botLabel({ engine: "heuristic", simulations: 1, vary: true })).toBe("Beginner");
+    expect(botLabel({ ...botOf("fast"), simulations: 64, vary: true })).toBe("Neural network (Fast)");
   });
 });
 

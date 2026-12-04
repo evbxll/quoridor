@@ -29,6 +29,6 @@ export function describeNetwork(state: ModelState, size: number): { line: string
         tone: "ok",
       };
     case "failed":
-      return { line: `Network: failed. ${state.message}`, short: "the download failed; choose Retry download", chip: "failed", tone: "bad" };
+      return { line: `Network: failed. ${state.message}`, short: "download failed; press Retry download", chip: "failed", tone: "bad" };
   }
 }

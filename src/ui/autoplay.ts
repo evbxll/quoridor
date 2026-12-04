@@ -139,7 +139,7 @@ export class AutoPlay {
       return;
     }
     this.seconds = COUNTDOWN_SECONDS;
-    this.spoken = `Next game in ${COUNTDOWN_SECONDS} seconds. Choose Cancel to stop.`;
+    this.spoken = `Next game in ${COUNTDOWN_SECONDS} seconds. Press Cancel to stop.`;
     this.tickLater();
   }
 

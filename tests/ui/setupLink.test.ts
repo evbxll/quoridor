@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Game } from "../../src/engine/game";
-import { botOf, capitalized, modelName, PRESETS, withModel } from "../../src/ui/bots";
+import { botOf, modelName, PRESETS, withModel } from "../../src/ui/bots";
 import { HUMAN, type Player, type Players } from "../../src/ui/controller";
 import { keepNote, takeNote } from "../../src/ui/persistence";
 import { addressOf, FIRST_VISIT_PLAYERS, isOwnAddress, parseSeat, personFirst, readSetup, seatCode, seatsForLink, seatsOf, setupText } from "../../src/ui/setupLink";
@@ -173,8 +173,7 @@ describe("a sentence kept across the page's one reload", () => {
 });
 
 describe("a model's name in words", () => {
-  it("is never its id: a model whose card is not read is the chosen network", () => {
-    expect(modelName("no-such-model")).toBe("the chosen network");
-    expect(capitalized(modelName("no-such-model"))).toBe("The chosen network");
+  it("is never its id: a model whose card is not read is Neural network", () => {
+    expect(modelName("no-such-model")).toBe("Neural network");
   });
 });

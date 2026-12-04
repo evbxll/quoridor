@@ -1,4 +1,5 @@
 import { type ModelCard, supportsSize } from "../model/card";
+import { NETWORK_NAME } from "./bots";
 
 /** The value of a seat's network entry for the main model: whichever the index names for the board, so it follows the board size. */
 export const MAIN_MODEL = "";
@@ -26,11 +27,6 @@ export interface ChoiceInput {
   readonly cardFailed: (id: string) => boolean;
 }
 
-/** A model in words: its card's display name ("Convolutional"). Before its card is read, "Another network": an id is never shown. */
-export function modelTitle(card: ModelCard | null): string {
-  return card === null ? "Another network" : card.displayName;
-}
-
 const board = (size: number): string => `${size} × ${size}`;
 
 /** Why the model cannot be picked for this size, or null if it can. A model whose card is not read yet cannot be told to play the size, so it waits. */
@@ -46,13 +42,13 @@ export function disabledReason(card: ModelCard | null, size: number): string | n
  * its reason; so does one whose card is not read yet. None while no network plays the board and none other is published.
  */
 export function networkChoices(input: ChoiceInput): NetworkChoice[] {
-  const main: NetworkChoice[] = input.mainId === null ? [] : [{ value: MAIN_MODEL, label: input.card(input.mainId)?.displayName ?? "Neural network", reason: null }];
+  const main: NetworkChoice[] = input.mainId === null ? [] : [{ value: MAIN_MODEL, label: input.card(input.mainId)?.displayName ?? NETWORK_NAME, reason: null }];
   const others = input.published.filter((id) => id !== input.mainId);
   return [
     ...main,
     ...others.map((id) => {
       const card = input.card(id);
-      return { value: id, label: modelTitle(card), reason: card === null && input.cardFailed(id) ? "Its card could not be read" : disabledReason(card, input.size) };
+      return { value: id, label: card?.displayName ?? NETWORK_NAME, reason: card === null && input.cardFailed(id) ? "Its card could not be read" : disabledReason(card, input.size) };
     }),
   ];
 }

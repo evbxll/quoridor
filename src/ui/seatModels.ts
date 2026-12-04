@@ -1,7 +1,6 @@
 import type { ModelState } from "../model/manager";
 import type { Players } from "./controller";
 import { HUMAN } from "./controller";
-import { capitalized } from "./bots";
 
 /** Whether the gallery offers a model at a board size. */
 export type Offered = (id: string, size: number) => boolean;
@@ -13,18 +12,18 @@ export const playableModel = (model: string | undefined, offered: Offered, size:
 /**
  * One sentence for every seat whose chosen network does not play the board, saying who plays it there instead (from
  * the seats as chosen and as played, `seatFor`), or null if none. A seat that named the board's main network itself
- * (a link writes its id) plays it, so it is not a fallback. `nameOf` names a model, `main` the board's main network.
+ * (a link writes its id) plays it, so it is not a fallback. `nameOf` names a model ("" for none: "Neural network").
  */
 export function fallbackSentence(chosen: Players, played: Players, size: number, nameOf: (id: string) => string, mainId: string | null): string | null {
   const parts = (["p1", "p2"] as const).flatMap((side) => {
     const wanted = chosen[side];
     const seat = played[side];
     if (wanted === HUMAN || seat === HUMAN || wanted.engine !== "network") return [];
-    const player = `player ${side === "p1" ? 1 : 2}`;
-    const network = wanted.model === undefined || wanted.model === mainId ? "The network" : capitalized(nameOf(wanted.model));
+    const player = `Player ${side === "p1" ? 1 : 2}`;
+    const network = nameOf(wanted.model ?? mainId ?? "");
     if (seat.engine === "heuristic") return [`${network} does not play ${size} × ${size}, so ${player} plays Normal`];
     if (wanted.model === undefined || wanted.model === mainId || seat.model !== undefined) return [];
-    return [`${network} does not play ${size} × ${size}, so ${player} plays ${mainId === null ? "the main network" : nameOf(mainId)}`];
+    return [`${network} does not play ${size} × ${size}, so ${player} plays ${nameOf(mainId ?? "")}`];
   });
   return parts.length === 0 ? null : `${parts.join("; ")}.`;
 }

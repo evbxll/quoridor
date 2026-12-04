@@ -3,7 +3,7 @@ import type { SearchResponse } from "../../src/ai/protocol";
 import type { SearchParams } from "../../src/ai/searchClient";
 import { botOf, setModelLabel, withModel } from "../../src/ui/bots";
 import { GameController, HUMAN, type Players, type SearchPort } from "../../src/ui/controller";
-import { botKind, markerBlurb } from "../../src/ui/evalTip";
+import { markerBlurb } from "../../src/ui/evalTip";
 
 class FakeEngine implements SearchPort {
   readonly requests: SearchParams[] = [];
@@ -107,10 +107,8 @@ describe("a seat with a gallery model", () => {
   });
 
   it("names the model in the marker blurb, and tells a model change from the same bot", () => {
-    setModelLabel(OLD, "Conv, gen 50");
-    expect(botKind(withOld)).toBe("Fast (neural net), 32 simulations, Conv, gen 50");
-    expect(botKind(strong)).toBe("Fast (neural net), 32 simulations");
+    setModelLabel(OLD, "Convolutional");
     const blurb = markerBlurb({ side: "p1", seat: withModel(strong, OTHER), p1Percent: 60, source: { move: 1, bot: withOld }, viewingPast: false });
-    expect(blurb).toContain("previous bot, Fast (neural net), 32 simulations, Conv, gen 50,");
+    expect(blurb).toBe("Convolutional (Fast) gave Player 1 60% to win before move 1 (its latest estimate). Player 1 is now Neural network (Fast).");
   });
 });

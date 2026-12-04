@@ -1,4 +1,4 @@
-import { botDescription, botLabel, botOf, botSummary, PRESETS } from "./bots";
+import { botDescription, botLabel, botOf, NETWORK_NAME, PRESETS } from "./bots";
 import { HUMAN, type Player, type Side } from "./controller";
 import { MAIN_MODEL, type NetworkChoice } from "./modelInfo";
 import { choiceOf, HEURISTIC_CHOICES, networkChoice, playerAfterChoice, type Strength, strengthOf, withStrength } from "./seatChoice";
@@ -81,7 +81,7 @@ export class SeatControls {
 
   /** What the seat holds, in words, for an announcement. */
   describe(): string {
-    return `Player ${this.side === "p1" ? 1 : 2}: ${this.seat === HUMAN ? "a person" : `${botLabel(this.seat)}, ${botSummary(this.seat)}`}.`;
+    return `Player ${this.side === "p1" ? 1 : 2}: ${this.seat === HUMAN ? "a person" : botLabel(this.seat)}.`;
   }
 
   /** Brings the controls in line with the seat and the page: the network entries, the blurbs and the Strength control. */
@@ -97,7 +97,7 @@ export class SeatControls {
     if (this.choice.value !== shown) this.choice.value = shown;
     const network = seat !== HUMAN && seat.engine === "network";
     const entry = networks.find((candidate) => networkChoice(candidate.value) === chosen);
-    const what = seat === HUMAN ? HUMAN_HELP : network ? `${entry?.label ?? "Neural network"}: ${botDescription(seat).toLowerCase()}.` : `${botDescription(seat)}.`;
+    const what = seat === HUMAN ? HUMAN_HELP : network ? `${entry?.label ?? NETWORK_NAME}: ${botDescription(seat).toLowerCase()}.` : `${botDescription(seat)}.`;
     const unavailable = networks.filter((candidate) => candidate.reason !== null).map((candidate) => `${candidate.label}: ${candidate.reason}.`);
     setHelp(this.choice, [what, ...unavailable].join(" "));
     const strength = network ? strengthOf(seat) : null;

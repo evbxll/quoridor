@@ -1,13 +1,11 @@
 import { maxPlies } from "../engine/constants";
-import { botLabel, modelName } from "./bots";
+import { modelName } from "./bots";
 import { type GameController, HUMAN, type Players, type Side, sideOf } from "./controller";
 
-/** A seat in words: "You" for the one person against a bot, "Player 1" for either of two people, "Player 2: Fast (neural net)" for a bot. */
+/** A seat in words for the status line: "You" for the one person against a bot, otherwise "Player 1" or "Player 2" (the Players card says who each is). */
 export function playerName(players: Players, side: Side): string {
-  const seat = players[side];
-  const number = side === "p1" ? 1 : 2;
-  if (seat !== HUMAN) return `Player ${number}: ${botLabel(seat)}`;
-  return players[side === "p1" ? "p2" : "p1"] === HUMAN ? `Player ${number}` : "You";
+  const youAgainstBot = players[side] === HUMAN && players[side === "p1" ? "p2" : "p1"] !== HUMAN;
+  return youAgainstBot ? "You" : `Player ${side === "p1" ? 1 : 2}`;
 }
 
 /**
@@ -30,11 +28,11 @@ export function statusText(controller: GameController, network: string, subject 
   }
   const mover = controller.mover;
   const seat = players[mover];
-  if (controller.error !== null) return `${played}${name(mover)} could not move (${controller.error}). Choose Retry.`;
+  if (controller.error !== null) return `${played}${name(mover)} could not move. Press Retry.`;
   if (seat === HUMAN) return `${played}${name(mover) === "You" ? "Your move." : `${name(mover)} to move.`}`;
   if (controller.thinking) return `${played}${name(mover)} is thinking.`;
   if (controller.waiting) return `${played}${name(mover)} is waiting for ${subject} (${network}).`;
-  if (!controller.hasHuman && !controller.running) return moves.length === 0 ? "Choose Start to watch the bots play." : `${played}Paused.`;
+  if (!controller.hasHuman && !controller.running) return moves.length === 0 ? "Press Start to watch the bots play." : `${played}Paused.`;
   return `${played}${name(mover)} moves next.`;
 }
 

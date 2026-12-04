@@ -2,7 +2,7 @@ import { recordHash } from "./address";
 import { element } from "./dom";
 import { OpenConfirm } from "./confirmOpen";
 import { modelName } from "./bots";
-import { type GameHistory, type GameRecord, isMirror, resultText, seatNames } from "./history";
+import { type GameHistory, type GameRecord, resultText, seatNames } from "./history";
 
 /** How long "Clear history" waits for its second press, in milliseconds. */
 const ARMED_MS = 5000;
@@ -44,7 +44,7 @@ export const openLink = (game: GameRecord): { href: string; label: string } => (
 });
 
 /** Why a game is listed but not counted, in words after the result. */
-const notes = (game: GameRecord): string => (game.seatChanged ? " (seat changed)" : "") + (isMirror(game) ? " (mirror match)" : "");
+const notes = (game: GameRecord): string => (game.seatChanged ? " (players changed)" : "");
 
 const percent = (share: number): string => `${Math.round(share * 100)}%`;
 
@@ -80,7 +80,7 @@ export class GamesCard {
       if (link === null || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       if (this.confirm.request(Number(link.dataset["game"])) === "asking") {
-        this.announce(`Replace the current game with game ${link.dataset["game"]}? Choose Yes, open, or Cancel.`);
+        this.announce(`Replace the current game with game ${link.dataset["game"]}? Press Yes, open, or Cancel.`);
         this.yes.focus();
       }
     });

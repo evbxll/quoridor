@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type ModelCard, parseCard } from "../../src/model/card";
-import { botLabel, botOf, botSummary, modelName, presetOf, sameBot, setModelLabel, withModel } from "../../src/ui/bots";
-import { disabledReason, MAIN_MODEL, modelTitle, networkChoices, playsText } from "../../src/ui/modelInfo";
+import { botLabel, botOf, modelName, sameBot, setModelLabel, withModel } from "../../src/ui/bots";
+import { disabledReason, MAIN_MODEL, networkChoices, playsText } from "../../src/ui/modelInfo";
 import { cardJson, fcCardJson } from "../helpers/cards";
 
 const conv = (id: string): ModelCard => parseCard(cardJson(id));
@@ -32,19 +32,13 @@ describe("the network entries of a seat's picker", () => {
     expect(choices(7, some)).toEqual([
       { value: MAIN_MODEL, label: "Neural network", reason: null },
       { value: "test-older", label: "Convolutional", reason: null },
-      { value: "test-fc", label: "Another network", reason: "Loading" },
+      { value: "test-fc", label: "Neural network", reason: "Loading" },
     ]);
     expect(choices(9, {}, ["test-fc"]).find((choice) => choice.value === "test-fc")!.reason).toBe("Its card could not be read");
   });
 
   it("have no main entry where no network plays the board", () => {
     expect(choices(13, CARDS, [], null).map((choice) => choice.value)).toEqual(PUBLISHED);
-  });
-
-  it("name a model by its card's display name, and as another network until its card is read", () => {
-    expect(modelTitle(CARDS["test-older"]!)).toBe("Convolutional");
-    expect(modelTitle(parseCard(cardJson("x", { display_name: "Dense" })))).toBe("Dense");
-    expect(modelTitle(null)).toBe("Another network");
   });
 });
 
@@ -58,14 +52,12 @@ describe("a bot's model in its identity", () => {
     expect(sameBot(withModel(strong, "test-older"), withModel(strong, "test-oldest"))).toBe(false);
   });
 
-  it("keeps the preset's name with any model, and names the model in the summary", () => {
+  it("is named by its model and strength", () => {
     const other = withModel(strong, "test-older");
-    expect(presetOf(other)?.id).toBe("fast");
-    expect(botLabel(other)).toBe("Fast (neural net)");
-    expect(botSummary(strong)).toBe("32 searches a move");
-    setModelLabel("test-older", "Conv, gen 50");
-    expect(modelName("test-older")).toBe("Conv, gen 50");
-    expect(botSummary(other)).toBe("32 searches a move, Conv, gen 50");
+    expect(botLabel(other)).toBe("Neural network (Fast)");
+    setModelLabel("test-older", "Convolutional");
+    expect(modelName("test-older")).toBe("Convolutional");
+    expect(botLabel(other)).toBe("Convolutional (Fast)");
   });
 
   it("gives a heuristic bot no model", () => {

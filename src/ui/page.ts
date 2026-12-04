@@ -3,7 +3,7 @@ import { Game } from "../engine/game";
 import { Analysis } from "./analysis";
 import { copyLink, openRecordAt, syncAddress } from "./address";
 import { liveAnnouncer } from "./announce";
-import { botLabel, botOf, capitalized, modelName, setModelLabel } from "./bots";
+import { botLabel, botOf, modelName, setMainModel, setModelLabel, withModel } from "./bots";
 import { closePopoverOnEscapeOrOutside, element, onPress, openWhereItFits } from "./dom";
 import { AutoControls } from "./autoControls";
 import { type Controls, controlStates } from "./controlRules";
@@ -14,7 +14,7 @@ import { type GameRecord, GameHistory } from "./history";
 import { ModelManager, type ModelState, type StartInfo } from "../model/manager";
 import type { ModelEnv } from "../model/store";
 import { GameController, HUMAN, isOfferedSize, type Player, type Players, samePlayer, type SearchPort, type Side, type Speed } from "./controller";
-import { modelTitle, type NetworkChoice, networkChoices } from "./modelInfo";
+import { type NetworkChoice, networkChoices } from "./modelInfo";
 import { describeNetwork } from "./networkText";
 import { keepNote, saveSetupText, saveShowEval, savedSetupText, savedShowEval, savedStorage, takeNote } from "./persistence";
 import { type Change, type NetworksAt, readPreferences, savePreferences, seatFor, type Settings, settingsAfter } from "./settings";
@@ -142,7 +142,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   /** The seats' own models whose download failed: the top bar's Retry download tries them again with the main network. */
   const failedSeatModels = (): string[] => seatModelIds().filter((id) => models.stateFor(id, controller.size).status === "failed");
   const modelStatusSaid = (id: string, state: ModelState): void => {
-    const title = capitalized(modelName(id));
+    const title = modelName(id);
     // The loader's messages name the model by its id, which is never said.
     const why = state.status === "failed" || state.status === "unavailable" ? (state.message ?? "").replaceAll(id, "this network") : "";
     announce(state.status === "ready" ? `${title} is ready.` : `${title} could not be loaded. ${why}`.trim());
@@ -158,7 +158,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
       cardsAsked.add(id);
       models.card(id).then(
         (card) => {
-          setModelLabel(id, modelTitle(card));
+          setModelLabel(id, card.displayName);
           about.show(models.published.flatMap((published) => models.cardIfLoaded(published) ?? []));
           reconcileModels();
           render();
@@ -322,6 +322,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   const networkShort = (id: string | null): string => describeNetwork(id === null ? modelState() : models.stateFor(id, controller.size), controller.size).short;
 
   function render(): void {
+    setMainModel(models.mainIdFor(controller.size));
     const canMove = canPlay();
     const state = boardView.draw(controller, analysis, canMove, preview.wall, cursor);
     drawViewing(controller, analysis);
@@ -341,7 +342,11 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
       announcedEnd = "";
     } else if (recordedHash !== controller.hash) {
       recordedHash = controller.hash;
-      gameLog.add(seatWatch.finished({ size: controller.size, players: controller.players, result, moves: controller.moves }));
+      // The record names the network that played, so the game keeps its name if another model later plays this size.
+      const mainId = models.mainIdFor(controller.size);
+      const named = (seat: Player): Player => (seat !== HUMAN && seat.engine === "network" && seat.model === undefined && mainId !== null ? withModel(seat, mainId) : seat);
+      const finished = seatWatch.finished({ size: controller.size, players: controller.players, result, moves: controller.moves });
+      gameLog.add({ ...finished, p1: named(finished.p1), p2: named(finished.p2) });
     }
     autoplay.update();
     // The end of a game and the countdown that follows it are one sentence, read once.
@@ -455,8 +460,8 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     if (key === "Enter" || key === " ") {
       event.preventDefault();
       if (canPlay()) play(cursor);
-      else if (analysis.viewingPast) announce(`Viewing ${analysis.where}; choose Back to live to play.`);
-      else announce(controller.hasHuman ? "It is not your move." : "Two bots are playing; choose Human for a side to play it.");
+      else if (analysis.viewingPast) announce(`Viewing ${analysis.where}; press Back to live to play.`);
+      else announce(controller.hasHuman ? "It is not your move." : "Two bots are playing; pick Human for a side to play it.");
       return;
     }
     const next = moveCursor(cursor, key, controller.size);

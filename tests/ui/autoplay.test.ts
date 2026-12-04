@@ -130,7 +130,7 @@ describe("AutoPlay", () => {
     settle(auto);
     expect(auto.countdown).toBe(COUNTDOWN_SECONDS);
     expect(auto.message).toBe("Next game in 3 s");
-    expect(auto.takeAnnouncement()).toBe("Next game in 3 seconds. Choose Cancel to stop.");
+    expect(auto.takeAnnouncement()).toBe("Next game in 3 seconds. Press Cancel to stop.");
     expect(auto.takeAnnouncement()).toBeNull();
     clock.tick();
     expect(auto.message).toBe("Next game in 2 s");
