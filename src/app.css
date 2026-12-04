@@ -365,7 +365,7 @@ select {
   .games-table .label { display: inline; }
 }
 /* One fixed row under the list: Clear history at its end, and the question about opening a game laid over the whole row when asked. */
-.games-foot { position: relative; flex: none; display: flex; justify-content: flex-end; align-items: center; height: 36px; }
+.games-foot { position: relative; flex: none; display: flex; justify-content: space-between; align-items: center; height: 36px; }
 .games-ask { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; background: var(--card); font-size: 0.875rem; font-weight: 600; }
 .games-ask.off { visibility: hidden; }
 #games-ask-text { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -373,7 +373,6 @@ select {
 /* Clear history keeps one size armed or not: a fixed width for either text, and an inset ring instead of a wider border. */
 #games-clear { min-width: 10em; white-space: nowrap; }
 #games-clear.armed { color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
-.games-more { align-self: start; }
 
 /* A disclosure card's summary is its title, in the cards' heading style. */
 details.card > summary { cursor: pointer; padding: 2px 0; font-size: 0.875rem; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
