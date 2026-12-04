@@ -3,7 +3,7 @@ import { Game } from "../../src/engine/game";
 import { botOf, capitalized, modelName, PRESETS, withModel } from "../../src/ui/bots";
 import { HUMAN, type Player, type Players } from "../../src/ui/controller";
 import { keepNote, takeNote } from "../../src/ui/persistence";
-import { addressOf, FIRST_VISIT_PLAYERS, isOwnAddress, keptAfterSeat, keptAfterSwap, parseSeat, personFirst, readSetup, seatCode, seatsForLink, seatsOf, type Setup, setupText } from "../../src/ui/setupLink";
+import { addressOf, FIRST_VISIT_PLAYERS, isOwnAddress, parseSeat, personFirst, readSetup, seatCode, seatsForLink, seatsOf, setupText } from "../../src/ui/setupLink";
 
 const DEFAULTS: Players = { p1: HUMAN, p2: botOf("fast") };
 const SEATS: readonly Player[] = [HUMAN, ...PRESETS.map((preset) => botOf(preset.id)), withModel(botOf("strong"), "s9-fpu-basic-g112")];
@@ -143,20 +143,6 @@ describe("opening a link", () => {
     expect(isOwnAddress("#n=9&p1=p&p2=n32&m=e2", "#n=9&m=e2", DEFAULTS)).toBe(true);
     expect(isOwnAddress("#n=9&m=e2", "#n=9&m=e2", DEFAULTS)).toBe(false);
     expect(isOwnAddress("#n=9&p1=p&p2=h100&m=e2", "#n=9&m=e2", DEFAULTS)).toBe(false);
-  });
-});
-
-describe("what the page keeps of the person's choices", () => {
-  const kept: Setup = { size: 7, players: { p1: HUMAN, p2: botOf("strong") } };
-
-  it("changes one seat, or swaps them, and nothing else", () => {
-    expect(keptAfterSeat(kept, "p1", botOf("normal"))).toEqual({ size: 7, players: { p1: botOf("normal"), p2: botOf("strong") } });
-    expect(keptAfterSwap(kept)).toEqual({ size: 7, players: { p1: botOf("strong"), p2: HUMAN } });
-  });
-
-  it("keeps a seat the page swapped in on its own out of it: only the edited seat is taken from the controls", () => {
-    // The network was off, so the page seated Normal for player 2; the person then edits player 1.
-    expect(keptAfterSeat(kept, "p1", botOf("beginner")).players.p2).toEqual(botOf("strong"));
   });
 });
 

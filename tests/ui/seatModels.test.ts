@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ModelState } from "../../src/model/manager";
 import { botOf, withModel } from "../../src/ui/bots";
 import { HUMAN, type Players } from "../../src/ui/controller";
-import { dropUnplayable, droppedSentence, playableModel, SeatModels, setSeatPlayers } from "../../src/ui/seatModels";
+import { fallbackSentence, playableModel, SeatModels, setSeatPlayers } from "../../src/ui/seatModels";
 
 const READY: ModelState = { status: "ready", model: "m", fromCache: false, saved: true };
 const FAILED: ModelState = { status: "failed", message: "Offline.", kind: "network" };
@@ -93,8 +93,8 @@ describe("SeatModels", () => {
 
 describe("a model the board does not offer", () => {
   const offered = (id: string, size: number): boolean => id !== "fc" || size === 9;
-  const strong = botOf("fast");
-  const players = (p1: string | undefined, p2: string | undefined): Players => ({ p1: withModel(strong, p1), p2: withModel(strong, p2) });
+  const fast = botOf("fast");
+  const players = (p1: string | undefined, p2: string | undefined): Players => ({ p1: withModel(fast, p1), p2: withModel(fast, p2) });
 
   it("is not kept by a seat: only a model offered at the size stays", () => {
     expect(playableModel("fc", offered, 7)).toBeUndefined();
@@ -103,28 +103,24 @@ describe("a model the board does not offer", () => {
     expect(playableModel(undefined, offered, 7)).toBeUndefined();
   });
 
-  it("is taken from the seats that hold it, leaving the others as they are", () => {
-    const { players: next, dropped } = dropUnplayable(players("fc", "conv"), offered, 7, "main");
-    expect(next).toEqual(players(undefined, "conv"));
-    expect(dropped).toEqual([{ side: "p1", model: "fc" }]);
-    expect(dropUnplayable(players("fc", "conv"), offered, 9, "main").dropped).toEqual([]);
-    expect(dropUnplayable({ p1: HUMAN, p2: strong }, offered, 7, "main").dropped).toEqual([]);
-  });
-
-  it("reads a seat that names the board's main network (as a link writes it) as the main network, silently", () => {
-    const { players: next, dropped } = dropUnplayable(players("main", "fc"), offered, 9, "main");
-    expect(next).toEqual(players(undefined, "fc"));
-    expect(dropped).toEqual([]);
-  });
-
-  it("is said in one sentence for both seats", () => {
-    const { dropped } = dropUnplayable(players("fc", "fc"), offered, 7, "main");
-    expect(droppedSentence(dropped, 7, (id) => `Model ${id}`, "Convolutional")).toBe(
-      "Model fc does not play 7 × 7, so player 1 plays Convolutional; Model fc does not play 7 × 7, so player 2 plays Convolutional.",
+  it("is said in one sentence for both seats, naming who plays instead", () => {
+    const name = (id: string): string => `model ${id}`;
+    expect(fallbackSentence(players("fc", "fc"), players(undefined, undefined), 7, name, "conv")).toBe(
+      "Model fc does not play 7 × 7, so player 1 plays model conv; Model fc does not play 7 × 7, so player 2 plays model conv.",
     );
-    expect(droppedSentence([], 7, (id) => id, "x")).toBeNull();
+    expect(fallbackSentence(players("fc", undefined), { p1: botOf("normal"), p2: botOf("normal") }, 13, name, null)).toBe(
+      "Model fc does not play 13 × 13, so player 1 plays Normal; The network does not play 13 × 13, so player 2 plays Normal.",
+    );
+  });
+
+  it("says nothing when every seat plays as chosen, or names the board's main network itself (a link)", () => {
+    const name = (id: string): string => id;
+    expect(fallbackSentence(players("fc", undefined), players("fc", undefined), 9, name, "conv")).toBeNull();
+    expect(fallbackSentence(players("conv", undefined), players(undefined, undefined), 9, name, "conv")).toBeNull();
+    expect(fallbackSentence({ p1: HUMAN, p2: botOf("normal") }, { p1: HUMAN, p2: botOf("normal") }, 9, name, "conv")).toBeNull();
   });
 });
+
 
 describe("setSeatPlayers", () => {
   it("gives the players to the game and then loads the models they hold", () => {

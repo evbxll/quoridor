@@ -101,9 +101,3 @@ export function seatsForLink(linked: LinkSeats, defaults: Players, moves: number
 
 /** Whether the address bar already shows the game and seats on the page, so a change of address needs no opening. */
 export const isOwnAddress = (hash: string, gameHash: string, players: Players, mainId: string | null = null): boolean => hash === addressOf(gameHash, players, mainId);
-
-/** The kept setup after the person sets one seat. Only the person's own changes reach it: never a link, never a seat the page swapped in itself. */
-export const keptAfterSeat = (kept: Setup, side: Side, player: Player): Setup => ({ size: kept.size, players: { ...kept.players, [side]: player } });
-
-/** The kept setup after the person swaps the sides. */
-export const keptAfterSwap = (kept: Setup): Setup => ({ size: kept.size, players: { p1: kept.players.p2, p2: kept.players.p1 } });

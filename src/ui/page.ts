@@ -17,12 +17,13 @@ import { GameController, HUMAN, isOfferedSize, type Player, type Players, samePl
 import { modelTitle, type NetworkChoice, networkChoices } from "./modelInfo";
 import { describeNetwork } from "./networkText";
 import { keepNote, saveSetupText, saveShowEval, savedSetupText, savedShowEval, savedStorage, takeNote } from "./persistence";
-import { addressOf, FIRST_VISIT_PLAYERS, isOwnAddress, keptAfterSeat, keptAfterSwap, personFirst, readSetup, seatsForLink, seatsOf, type Setup, setupText } from "./setupLink";
+import { type Change, type NetworksAt, readPreferences, savePreferences, seatFor, type Settings, settingsAfter } from "./settings";
+import { addressOf, FIRST_VISIT_PLAYERS, isOwnAddress, readSetup, seatsForLink, seatsOf, setupText } from "./setupLink";
 import { cellAt, wallAt } from "./geometry";
 import { WallPreview } from "./pointer";
 import { setHelp, Tooltips } from "./tooltip";
 import { SeatControls, type SeatContext } from "./seatControls";
-import { dropUnplayable, droppedSentence, SeatModels, setSeatPlayers } from "./seatModels";
+import { fallbackSentence, SeatModels, setSeatPlayers } from "./seatModels";
 import { supportsSize } from "../model/card";
 import { statusIsMuted, statusText } from "./status";
 import { describeTarget, findAction, moveCursor } from "./targets";
@@ -44,7 +45,6 @@ export interface NetworkSource {
 }
 
 const SIDES = ["p1", "p2"] as const;
-const NORMAL = botOf("normal");
 /** The seats a link that names none of them, or not well, falls back to: a person against Strong, the network at 32 searches. */
 const DEFAULT_PLAYERS: Players = { p1: HUMAN, p2: botOf("fast") };
 const describePlayer = (player: Player): string => (player === HUMAN ? "a person" : botLabel(player));
@@ -65,7 +65,6 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   const networkRetry = element("network-retry", HTMLButtonElement);
   const showEval = element("show-eval", HTMLInputElement);
   const newButton = element("new", HTMLButtonElement);
-  showEval.checked = savedShowEval();
   closePopoverOnEscapeOrOutside(element("network", HTMLDetailsElement), document);
   closePopoverOnEscapeOrOutside(element("view", HTMLDetailsElement), document);
   openWhereItFits(element("view", HTMLDetailsElement), element("view-pop", HTMLElement));
@@ -79,13 +78,27 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   const movesView = new MovesView();
   /** Whether the viewer has picked a seat, or opened a link that did: until then the seats are the site's default, which follows the network. */
   let seatsChosen = false;
-  /** The setup the person last chose here, read at the start; null until they choose one. Links and seats the page swaps in itself never change it. */
+  /** The setup the person last chose here, read at the start; null until they choose one. */
   const saved = readSetup(savedSetupText(), DEFAULT_PLAYERS);
-  let kept: Setup = saved ?? { size: 9, players: FIRST_VISIT_PLAYERS };
-  const keep = (next: Setup): void => {
-    kept = next;
-    saveSetupText(setupText(next));
+  /**
+   * Every setting the viewer chose, each changed only by its own control (`settingsAfter`) and kept between visits:
+   * links, auto-play's games and fallbacks for a board change the game on the page, never these.
+   */
+  let settings: Settings = {
+    ...readPreferences(savedStorage()),
+    showEvaluation: savedShowEval(),
+    size: saved?.size ?? 9,
+    seats: saved?.players ?? FIRST_VISIT_PLAYERS,
   };
+  const change = (made: Change): void => {
+    settings = settingsAfter(settings, made);
+    saveSetupText(setupText({ size: settings.size, players: settings.seats }));
+    saveShowEval(settings.showEvaluation);
+    savePreferences(savedStorage(), settings);
+  };
+  showEval.checked = settings.showEvaluation;
+  analysisToggle.checked = settings.analysis;
+  speedGroup.querySelector<HTMLInputElement>(`input[value="${settings.speed}"]`)!.checked = true;
   /** The game whose end was last put in the history, so a finished game is listed once, and not one that was only opened. */
   let recordedHash = "";
   /** The game whose end was last announced, so a finished game of two bots is announced once. */
@@ -103,6 +116,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   const announce = liveAnnouncer(element("live", HTMLElement));
 
   const controller = new GameController(port, () => analysis.update());
+  controller.setSpeed(settings.speed);
   let progressFrame = false;
   let announcedModel = "";
   const models = new ModelManager(network.env, network.start, () => {
@@ -225,6 +239,9 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     start: () => controller.start(),
   };
   const autoplay = new AutoPlay(autoHost, Math.random, () => render());
+  autoplay.enabled = settings.autoPlay;
+  autoplay.swapSides = settings.alternateSides;
+  autoplay.variedOpenings = settings.variedOpenings;
   const autoControls = new AutoControls(autoplay);
 
   /** Opens a game from the Games card as its link would: both players as they were, at its end, with nothing playing. */
@@ -237,15 +254,19 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   /** A person may move: it is a person's turn, and the position on the board is the latest. */
   const canPlay = (): boolean => controller.humanToMove && !analysis.viewingPast;
 
-  const seatContext = (): SeatContext => ({ networks: networksNow(), offered });
+  /** Where networks play on a board of `size`, for `seatFor`. */
+  const networksAt = (size: number): NetworksAt => ({ any: models.state(size).status !== "unavailable", offered });
+  /** Who plays each seat on a board of `size`: the seats as chosen, with a network that cannot play there replaced (the choice is kept). */
+  const playedSeats = (size: number): Players => ({ p1: seatFor(controls.p1.player, size, networksAt(size)), p2: seatFor(controls.p2.player, size, networksAt(size)) });
+  const seatContext = (): SeatContext => ({ networks: networksNow(), played: (player) => seatFor(player, controller.size, networksAt(controller.size)) });
   /** A change to one seat's controls reaches the game at once; the board size alone waits for New game. */
   const seatEdited = (side: Side) => (announcement: string): void => {
     seatsChosen = true;
     const hadHuman = controller.hasHuman;
     // The sentence below says it; the status line stays quiet for this change, so a toggle is read once.
     quietForSeatChange();
-    setSeatPlayers(controller, { ...controller.players, [side]: controls[side].player }, syncSeatModels);
-    keep(keptAfterSeat(kept, side, controls[side].player));
+    setSeatPlayers(controller, { ...controller.players, [side]: playedSeats(controller.size)[side] }, syncSeatModels);
+    change({ kind: "seat", side, seat: controls[side].player });
     render();
     if (hadHuman !== controller.hasHuman) announce(controller.hasHuman ? `${announcement} Undo is on; Start, Step and Speed are off.` : "Both players are bots: press Start to watch.");
     else announce(announcement);
@@ -256,31 +277,9 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     for (const side of SIDES) controls[side].set(players[side]);
   };
 
-  /**
-   * After the network changed: the bots that wait for it may move, the choices
-   * it cannot play at this size are switched off, and a seat that had one of
-   * them goes to Normal (said aloud).
-   */
+  /** After the network changed: the bots that wait for it may move, and a seat whose network cannot play the board is played by one that can. */
   function networkChanged(): void {
     const state = modelState();
-    const off = state.status === "unavailable";
-    if (off) {
-      // With no network published the default seat is Normal from the start; nothing was lost, so nothing is said.
-      const silent = !seatsChosen && state.reason === "none-published";
-      const players = { ...controller.players };
-      for (const side of SIDES) {
-        const seat = players[side];
-        const chosen = controls[side].player;
-        const lost = seat !== HUMAN && seat.engine === "network" ? seat : chosen !== HUMAN && chosen.engine === "network" ? chosen : null;
-        if (seat !== HUMAN && seat.engine === "network") players[side] = NORMAL;
-        if (chosen !== HUMAN && chosen.engine === "network") controls[side].set(NORMAL);
-        if (lost !== null && !silent) {
-          const why = state.reason === "none-published" ? "which is not published yet" : "which is not offered at this board size";
-          announce(`${botLabel(lost)} needs the network, ${why}, so player ${side === "p1" ? 1 : 2} plays ${botLabel(NORMAL)}.`);
-        }
-      }
-      if (!samePlayer(players.p1, controller.players.p1) || !samePlayer(players.p2, controller.players.p2)) controller.setPlayers(players);
-    }
     if (state.status !== announcedModel) {
       announcedModel = state.status;
       if (state.status === "downloading") announce("Downloading the network.");
@@ -288,30 +287,25 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     }
     controller.setNetworkReady(state.status === "ready");
     askForCards();
-    reconcileModels();
+    // With no network published the default seats play Normal from the start; nothing was lost, so nothing is said.
+    reconcileModels(!seatsChosen && state.status === "unavailable" && state.reason === "none-published");
     syncSeatModels();
     analysis.update();
   }
 
   /**
-   * A seat whose model the board does not offer (its card was read after it was picked, or the board changed) plays
-   * the main network, said in the status line and aloud; a seat that names the main network by its id (a link) is it.
+   * Brings the game's players in line with the seats as chosen (`seatFor`): a seat whose network cannot play the
+   * board (its card was read after it was picked, or the network is not offered here) is played by the board's main
+   * network or by Normal, said in the status line and aloud unless `silent`. The seat keeps its choice for a board it plays.
    */
-  function reconcileModels(): void {
-    const mainId = models.mainIdFor(controller.size);
-    const { players, dropped } = dropUnplayable(controller.players, offered, controller.size, mainId);
+  function reconcileModels(silent = false): void {
+    const players = playedSeats(controller.size);
     if (samePlayer(players.p1, controller.players.p1) && samePlayer(players.p2, controller.players.p2)) return;
-    for (const side of SIDES) controls[side].set(players[side]);
     setSeatPlayers(controller, players, syncSeatModels);
-    tellFallback(droppedSentence(dropped, controller.size, modelName, mainName(mainId)));
+    if (!silent) tellFallback(fallbackSentence(chosenPlayers(), players, controller.size, modelName, models.mainIdFor(controller.size)));
   }
 
-  /** The network that plays a seat that names none, in words. */
-  function mainName(mainId: string | null): string {
-    return mainId === null ? "the main network" : modelName(mainId);
-  }
-
-  /** Says that a seat lost its network, in the status line until the game changes, and aloud. */
+  /** Says that a seat's network does not play the board, in the status line until the game changes, and aloud. */
   function tellFallback(sentence: string | null): void {
     if (sentence === null) return;
     fallbackNote = { text: sentence, hash: controller.hash };
@@ -482,12 +476,11 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     const size = Number(sizeSelect.value);
     // Before the game starts, so a bot that moves first does not search with another size's network.
     controller.setNetworkReady(models.state(size).status === "ready");
-    const chosen: Players = { p1: controls.p1.playerFor(size), p2: controls.p2.playerFor(size) };
-    // A model that does not play the new board (an fc model off its size) gives way to the board's main network, said once for both seats.
-    const { dropped } = dropUnplayable(chosenPlayers(), offered, size, models.mainIdFor(size));
-    for (const { side } of dropped) controls[side].set(chosen[side]);
-    controller.newGame(size, chosen);
-    tellFallback(droppedSentence(dropped, size, modelName, mainName(models.mainIdFor(size))));
+    // A network that does not play the new board (an fc model off its size) gives way there, said once for both seats; the seats keep their choice.
+    const played = playedSeats(size);
+    fallbackNote = null;
+    controller.newGame(size, played);
+    tellFallback(fallbackSentence(chosenPlayers(), played, size, modelName, models.mainIdFor(size)));
     networkChanged();
     void models.select(controller.size);
   }
@@ -536,7 +529,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
    * over, against the bot chosen.
    */
   function seatsForOlderLink(game: Game): Players {
-    const chosen: Players = { p1: controls.p1.playerFor(game.size), p2: controls.p2.playerFor(game.size) };
+    const chosen = playedSeats(game.size);
     const bot = chosen.p1 !== HUMAN ? chosen.p1 : chosen.p2 !== HUMAN ? chosen.p2 : DEFAULT_PLAYERS.p2;
     const human: Side = game.result === null && !game.state.p1Turn ? "p2" : "p1";
     return human === "p1" ? { p1: HUMAN, p2: bot } : { p1: bot, p2: HUMAN };
@@ -544,7 +537,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
 
   newButton.addEventListener("click", () => {
     newGame();
-    keep({ size: controller.size, players: kept.players });
+    change({ kind: "size", size: controller.size });
   });
   sizeSelect.addEventListener("change", () => {
     render();
@@ -555,13 +548,13 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     showPlayers({ p1: p2, p2: p1 });
     seatsChosen = true;
     quietForSeatChange();
-    setSeatPlayers(controller, { p1: p2, p2: p1 }, syncSeatModels);
-    keep(keptAfterSwap(kept));
+    setSeatPlayers(controller, playedSeats(controller.size), syncSeatModels);
+    change({ kind: "swapSides" });
     render();
     announce("Sides swapped.");
   });
   showEval.addEventListener("change", () => {
-    saveShowEval(showEval.checked);
+    change({ kind: "showEvaluation", on: showEval.checked });
     analysis.update();
   });
   onPress(toggleButton, () => {
@@ -572,10 +565,21 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     }
   });
   onPress(stepButton, () => controller.step());
-  speedGroup.addEventListener("change", (event) => controller.setSpeed((event.target as HTMLInputElement).value as Speed));
+  speedGroup.addEventListener("change", (event) => {
+    const speed = (event.target as HTMLInputElement).value as Speed;
+    controller.setSpeed(speed);
+    change({ kind: "speed", speed });
+  });
   onPress(undoButton, () => controller.undo());
   onPress(retryButton, () => controller.retry());
-  analysisToggle.addEventListener("change", () => analysis.update());
+  analysisToggle.addEventListener("change", () => {
+    change({ kind: "analysis", on: analysisToggle.checked });
+    analysis.update();
+  });
+  for (const [id, kind] of [["auto-on", "autoPlay"], ["auto-swap", "alternateSides"], ["auto-opening", "variedOpenings"]] as const) {
+    const box = element(id, HTMLInputElement);
+    box.addEventListener("change", () => change({ kind, on: box.checked }));
+  }
   onPress(element("step-live", HTMLButtonElement), () => analysis.goTo(controller.moves.length));
   // Left and Right step through the game from the move list and its buttons; Home and End jump to the ends.
   element("moves-title", HTMLElement).closest("section")!.addEventListener("keydown", (event) => {
@@ -600,7 +604,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   // Without a link the page starts from the setup the person last chose here, if any, the person moving first; a link wins.
   // A sentence kept by the page before its reload for isolation; taken first, so this page keeps its own for the next one.
   const carried = takeNote(Date.now());
-  showPlayers(personFirst(kept.players));
+  showPlayers(settings.seats);
   if (saved !== null) {
     sizeSelect.value = String(saved.size);
     seatsChosen = true;

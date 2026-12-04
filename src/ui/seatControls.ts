@@ -1,7 +1,6 @@
-import { botDescription, botLabel, botOf, botSummary, PRESETS, withModel } from "./bots";
+import { botDescription, botLabel, botOf, botSummary, PRESETS } from "./bots";
 import { HUMAN, type Player, type Side } from "./controller";
 import { MAIN_MODEL, type NetworkChoice } from "./modelInfo";
-import { playableModel } from "./seatModels";
 import { choiceOf, HEURISTIC_CHOICES, networkChoice, playerAfterChoice, type Strength, strengthOf, withStrength } from "./seatChoice";
 import { drawHelp, setHelp } from "./tooltip";
 
@@ -12,8 +11,8 @@ const HUMAN_HELP = "You move by hand on the board.";
 export interface SeatContext {
   /** The network entries of the picker for the board on the page (`networkChoices`). */
   readonly networks: readonly NetworkChoice[];
-  /** Whether the gallery offers a model at a board size, for the seat the next game gets. */
-  readonly offered: (id: string, size: number) => boolean;
+  /** Who a chosen player is on the board on the page (`seatFor`): itself, or who plays where its network does not. */
+  readonly played: (player: Player) => Player;
 }
 
 function setText(target: HTMLElement, text: string): void {
@@ -74,11 +73,6 @@ export class SeatControls {
     return this.seat;
   }
 
-  /** Who a game on a board of `size` seats here: the same player, with its model only if it plays that board (else the board's main network). */
-  playerFor(size: number): Player {
-    return this.seat === HUMAN ? HUMAN : withModel(this.seat, playableModel(this.seat.model, this.context().offered, size));
-  }
-
   /** Shows `player`; a bot whose settings are not a level the seat offers shows as the nearest one. */
   set(player: Player): void {
     this.seat = player === HUMAN ? HUMAN : player.engine === "network" ? withStrength(player, strengthOf(player)) : botOf(choiceOf(player) as "beginner" | "normal");
@@ -92,13 +86,14 @@ export class SeatControls {
 
   /** Brings the controls in line with the seat and the page: the network entries, the blurbs and the Strength control. */
   draw(): void {
-    const { networks } = this.context();
-    const seat = this.seat;
+    const { networks, played } = this.context();
+    // The seat shows who plays it on the board on the page: a network that cannot play there shows the one that does, the choice kept for a board it plays.
+    const seat = played(this.seat);
     syncNetworks(this.networkGroup, networks);
     this.networkGroup.label = networks.length === 0 ? "Neural network (not available)" : "Neural network";
     const chosen = choiceOf(seat);
     // A network the board does not list (a seat set before the index was read) shows as the main network meanwhile.
-    const shown = [...this.choice.options].some((entry) => entry.value === chosen) ? chosen : networkChoice(MAIN_MODEL);
+    const shown = [...this.choice.options].some((entry) => entry.value === chosen && !entry.disabled) ? chosen : networkChoice(MAIN_MODEL);
     if (this.choice.value !== shown) this.choice.value = shown;
     const network = seat !== HUMAN && seat.engine === "network";
     const entry = networks.find((candidate) => networkChoice(candidate.value) === chosen);
