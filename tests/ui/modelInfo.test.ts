@@ -1,89 +1,50 @@
 import { describe, expect, it } from "vitest";
 import { type ModelCard, parseCard } from "../../src/model/card";
 import { botLabel, botOf, botSummary, modelName, presetOf, sameBot, setModelLabel, withModel } from "../../src/ui/bots";
-import { buildModelOptions, choosableModels, describeModelStatus, disabledReason, extraModels, MAIN_MODEL, modelTitle, playsText } from "../../src/ui/modelInfo";
+import { disabledReason, MAIN_MODEL, modelTitle, networkChoices, playsText } from "../../src/ui/modelInfo";
 import { cardJson, fcCardJson } from "../helpers/cards";
 
-/** A card's strength entry: Elo above Normal on 9x9. */
-const rated = (elo: number): Record<string, unknown> => ({ size: 9, elo_vs_normal: elo });
-const conv = (id: string, elo: number | null = 366.7): ModelCard => parseCard(cardJson(id, { strength: elo === null ? [] : [rated(elo)] }));
-const fc = parseCard({ ...fcCardJson("test-fc"), strength: [rated(293.7)] });
-const CARDS: Record<string, ModelCard> = {
-  "test-main": conv("test-main", 517.8),
-  "test-older": conv("test-older"),
-  "test-oldest": conv("test-oldest", 171.7),
-  "test-fc": fc,
-};
-const GALLERY = ["test-oldest", "test-older", "test-fc", "test-main"];
-const options = (size: number, gallery = GALLERY, cards = CARDS, failed: string[] = []) =>
-  buildModelOptions({ mainId: "test-main", gallery, card: (id) => cards[id] ?? null, size, cardFailed: (id) => failed.includes(id) });
+const conv = (id: string): ModelCard => parseCard(cardJson(id));
+const fc = parseCard(fcCardJson("test-fc"));
+const CARDS: Record<string, ModelCard> = { "test-main": conv("test-main"), "test-older": conv("test-older"), "test-fc": fc };
+const PUBLISHED = ["test-main", "test-older", "test-fc"];
+const choices = (size: number, cards = CARDS, failed: string[] = [], mainId: string | null = "test-main") =>
+  networkChoices({ mainId, published: PUBLISHED, card: (id) => cards[id] ?? null, size, cardFailed: (id) => failed.includes(id) });
 
-describe("the Model select's options", () => {
-  it("is empty (the select hidden) when only the main model is published, whether or not the gallery lists it", () => {
-    expect(options(9, [])).toEqual([]);
-    expect(options(9, ["test-main"])).toEqual([]);
-    expect(extraModels("test-main", ["test-main"])).toEqual([]);
-  });
-
-  it("lists the main network first, then the gallery in its published order, each named by its architecture alone", () => {
-    expect(options(9, ["test-fc", "test-main"]).map((o) => [o.value, o.label, o.disabled])).toEqual([
-      [MAIN_MODEL, "Convolutional", false],
-      ["test-fc", "Fully connected", false],
+describe("the network entries of a seat's picker", () => {
+  it("list every published network once, the board's main network first, each by its card's display name", () => {
+    expect(choices(9)).toEqual([
+      { value: MAIN_MODEL, label: "Convolutional", reason: null },
+      { value: "test-older", label: "Convolutional", reason: null },
+      { value: "test-fc", label: "Fully connected", reason: null },
     ]);
   });
 
-  it("disables a model that cannot play the size and says why in the label; a conv model's trained size is not a reason", () => {
-    const at7 = options(7);
-    expect(at7.find((o) => o.value === "test-fc")).toEqual({ value: "test-fc", label: "Fully connected (9x9 only)", disabled: true });
-    expect(at7.filter((o) => o.disabled).map((o) => o.value)).toEqual(["test-fc"]);
-    expect(options(11, GALLERY, { "test-older": CARDS["test-older"]! }).find((o) => o.value === "test-older")!.disabled).toBe(false);
-  });
-
-  it("offers one model per architecture other than the main one: the last listed, so older generations of the main network never show", () => {
-    expect(options(9).map((o) => o.value)).toEqual([MAIN_MODEL, "test-fc"]);
-    expect(options(9, ["test-oldest", "test-older", "test-main"])).toEqual([]);
-    const fc2 = parseCard({ ...fcCardJson("test-fc-2"), source: { run: "s9-fpu-basic", generation: 200 } });
-    const two = { ...CARDS, "test-fc-2": fc2 };
-    expect(options(9, ["test-fc", "test-fc-2", "test-main"], two).map((o) => o.value)).toEqual([MAIN_MODEL, "test-fc-2"]);
-    expect(choosableModels("test-main", ["unread", "test-older"], (id) => CARDS[id] ?? null)).toEqual(["unread"]);
-  });
-
-  it("names a conv model whose card leaves out a size as not offered there", () => {
+  it("keep a network that cannot play the board, with the reason", () => {
+    expect(choices(7).find((choice) => choice.value === "test-fc")).toEqual({ value: "test-fc", label: "Fully connected", reason: "Plays 9 × 9 only" });
     const narrow = parseCard(cardJson("test-older", { sizes: [9] }));
-    expect(disabledReason(narrow, 11)).toBe("not offered at 11x11");
+    expect(disabledReason(narrow, 11)).toBe("Not offered on 11 × 11");
     expect(disabledReason(narrow, 9)).toBeNull();
-    expect(disabledReason(null, 11)).toBe("loading");
   });
 
-
-  it("does not let a gallery model be picked before its card is read, whatever the size", () => {
+  it("cannot be picked before its card is read, and says when that card is not coming", () => {
     const some = { "test-older": CARDS["test-older"]! };
-    const built = options(7, GALLERY, some);
-    expect(built[0]).toEqual({ value: MAIN_MODEL, label: "Main network", disabled: false });
-    expect(built.find((o) => o.value === "test-older")!.disabled).toBe(false);
-    expect(built.find((o) => o.value === "test-fc")).toEqual({ value: "test-fc", label: "Another network (loading)", disabled: true });
+    expect(choices(7, some)).toEqual([
+      { value: MAIN_MODEL, label: "Neural network", reason: null },
+      { value: "test-older", label: "Convolutional", reason: null },
+      { value: "test-fc", label: "Another network", reason: "Loading" },
+    ]);
+    expect(choices(9, {}, ["test-fc"]).find((choice) => choice.value === "test-fc")!.reason).toBe("Its card could not be read");
   });
 
-  it("says a card that could not be read is not coming", () => {
-    const built = options(9, GALLERY, {}, ["test-fc"]);
-    expect(built.find((o) => o.value === "test-fc")).toMatchObject({ label: "Another network (card could not be read)", disabled: true });
+  it("have no main entry where no network plays the board", () => {
+    expect(choices(13, CARDS, [], null).map((choice) => choice.value)).toEqual(PUBLISHED);
   });
 
-  it("names a model by its architecture, with no generation, and as another network until its card is read", () => {
+  it("name a model by its card's display name, and as another network until its card is read", () => {
     expect(modelTitle(CARDS["test-older"]!)).toBe("Convolutional");
-    expect(modelTitle(fc)).toBe("Fully connected");
+    expect(modelTitle(parseCard(cardJson("x", { display_name: "Dense" })))).toBe("Dense");
     expect(modelTitle(null)).toBe("Another network");
-  });
-});
-
-describe("what a seat says about its model", () => {
-  it("describes each state of a model", () => {
-    const t = "Conv, gen 50";
-    expect(describeModelStatus(t, { status: "idle" }).text).toBe("Conv, gen 50: not loaded.");
-    expect(describeModelStatus(t, { status: "downloading", loaded: 4_950_000, total: 9_900_000 })).toMatchObject({ percent: 50, downloading: true, text: "Conv, gen 50: downloading 50% (5.0 of 9.9 MB)" });
-    expect(describeModelStatus(t, { status: "downloading", loaded: 1_000_000, total: null })).toMatchObject({ percent: null, downloading: true });
-    expect(describeModelStatus(t, { status: "ready", model: "m", fromCache: true, saved: true }).text).toBe("Conv, gen 50: ready, loaded from this device.");
-    expect(describeModelStatus(t, { status: "failed", message: "Offline.", kind: "network" })).toMatchObject({ failed: true, text: "Conv, gen 50: the download failed. Offline." });
   });
 });
 

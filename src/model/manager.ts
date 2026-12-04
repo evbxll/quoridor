@@ -7,7 +7,7 @@ export type ModelState =
   /**
    * There is no network to use: nothing is published for the size (or there is no index), or the index says
    * outright that it is not offered, or the model is not in the index, its card cannot be used (`message` says why),
-   * or it does not play the size asked about. Beginner and Normal use the heuristic either way; the page keeps Strong and Max off.
+   * or it does not play the size asked about. Beginner and Normal use the heuristic either way; the page keeps the network players off.
    */
   | { readonly status: "unavailable"; readonly reason: "none-published" | "not-offered" | "unknown-model" | "bad-card" | "unsupported-size"; readonly message?: string }
   | { readonly status: "checking" }
@@ -108,9 +108,12 @@ export class ModelManager {
     return this.known.get(id) ?? null;
   }
 
-  /** Ids of the gallery models, in the published order; empty until the index is read. */
-  get gallery(): readonly string[] {
-    return this.index?.gallery ?? [];
+  /** Ids of the models a seat can pick, the bots of some size and the gallery, in the index's order; empty until the index is read. */
+  get published(): readonly string[] {
+    const index = this.index;
+    if (!index) return [];
+    const offered = new Set([...Object.values(index.bots), ...index.gallery]);
+    return index.models.map((entry) => entry.id).filter((id) => offered.has(id));
   }
 
   /** Whether any network is published for any size: false once the index is read and names none, null until then (or if it could not be read). */

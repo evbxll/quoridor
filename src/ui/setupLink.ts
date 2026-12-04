@@ -10,11 +10,14 @@ const BOT_CODE = /^([hn])([0-9]{1,6})v?(?:~([A-Za-z0-9._-]{1,80}))?$/;
 
 /**
  * A seat as the address writes it: "p" for a person; a bot as its engine ("h" heuristic, "n" neural network), its
- * simulations, "v" if its moves vary, and "~" and the model's id for a gallery model: "n32", "h5v", "n200~some-model".
+ * simulations (a network's strength: 32 Fast, 200 Strong), "v" if its moves vary, and "~" and the id of the model a
+ * network plays with: "h5v", "n200~some-model". A network on the board's main model is written with `mainId`, the main
+ * model's id, so a link names the network as well as its strength once the page knows it.
  */
-export function seatCode(player: Player): string {
+export function seatCode(player: Player, mainId: string | null = null): string {
   if (player === HUMAN) return PERSON;
-  return `${ENGINE_CODES[player.engine]}${player.simulations}${player.vary ? "v" : ""}${player.model === undefined ? "" : `~${player.model}`}`;
+  const model = player.engine === "network" ? (player.model ?? mainId) : null;
+  return `${ENGINE_CODES[player.engine]}${player.simulations}${player.vary ? "v" : ""}${model === null ? "" : `~${model}`}`;
 }
 
 /**
@@ -34,10 +37,10 @@ export function parseSeat(code: string): Player | null {
   return withModel(botOf(id), model);
 }
 
-/** The page's address: the game's (`#n=9&m=e2.e8`) with both seats after the board size, `#n=9&p1=p&p2=n32&m=e2.e8`. */
-export function addressOf(gameHash: string, players: Players): string {
+/** The page's address: the game's (`#n=9&m=e2.e8`) with both seats after the board size, `#n=9&p1=p&p2=n32~some-model&m=e2.e8`; `mainId` as in `seatCode`. */
+export function addressOf(gameHash: string, players: Players, mainId: string | null = null): string {
   const [size = "", ...rest] = gameHash.replace(/^#/, "").split("&");
-  return `#${[size, `p1=${seatCode(players.p1)}`, `p2=${seatCode(players.p2)}`, ...rest].join("&")}`;
+  return `#${[size, `p1=${seatCode(players.p1, mainId)}`, `p2=${seatCode(players.p2, mainId)}`, ...rest].join("&")}`;
 }
 
 /** The seats an address names: those it names well, and the sides whose seat it names badly (or twice), which are left out. */
@@ -97,7 +100,7 @@ export function seatsForLink(linked: LinkSeats, defaults: Players, moves: number
 }
 
 /** Whether the address bar already shows the game and seats on the page, so a change of address needs no opening. */
-export const isOwnAddress = (hash: string, gameHash: string, players: Players): boolean => hash === addressOf(gameHash, players);
+export const isOwnAddress = (hash: string, gameHash: string, players: Players, mainId: string | null = null): boolean => hash === addressOf(gameHash, players, mainId);
 
 /** The kept setup after the person sets one seat. Only the person's own changes reach it: never a link, never a seat the page swapped in itself. */
 export const keptAfterSeat = (kept: Setup, side: Side, player: Player): Setup => ({ size: kept.size, players: { ...kept.players, [side]: player } });

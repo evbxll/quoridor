@@ -159,11 +159,11 @@ select {
 .board.can-click { cursor: pointer; }
 /* Focus lands here after a game is opened from the Games card; it is not a control, so it draws no ring. */
 .status:focus { outline: none; }
-/* Two lines of room, three in a narrow column: the game controls follow the status line, so a longer status must not push them down. */
-.status { margin: 0; width: 100%; min-height: 2.9em; max-width: 60ch; font-size: 1rem; font-weight: 600; text-align: center; }
+/* Two lines exactly, three in a narrow column, whatever it says: a longer status is cut short (the whole of it is its blurb and is read aloud), so nothing under it moves. */
+.status { margin: 0; width: 100%; height: 2.9em; max-width: 60ch; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: 1rem; font-weight: 600; text-align: center; }
 @media (max-width: 899px) {
   @container (max-width: 480px) {
-    .status { font-size: 0.9375rem; min-height: 4.35em; }
+    .status { font-size: 0.9375rem; height: 4.35em; -webkit-line-clamp: 3; line-clamp: 3; }
   }
 }
 
@@ -297,29 +297,17 @@ select {
 .disc.p1 { background: var(--p1); }
 .disc.p2 { background: var(--p2); }
 .seat-body { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.seat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.seat-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 1.5rem; }
 .seat-head label { font-weight: 650; font-size: 0.875rem; }
 .seat-body select { width: 100%; }
-.seat-note { margin: 0; color: var(--muted); font-size: 0.875rem; }
-.seat-note:empty { display: none; }
+.seat-body .strength { align-self: flex-start; }
+/* The seat's note (thinking, waiting for a download) sits in its heading line, in the room between the name and the walls: its width never depends on its text, which is cut short with the whole of it in the blurb. */
+.seat-note { flex: 1 1 0; min-width: 0; height: 1.45em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: 0.875rem; text-align: right; }
 .seat.thinking .seat-note { color: var(--text); font-weight: 600; }
-/* A network bot's settings: the Network select, shown only when more than one network is published. */
-.bot-settings { display: flex; flex-direction: column; gap: 6px; }
 .seat-body select.player { font-weight: 600; }
-.field { display: flex; flex-direction: column; gap: 2px; font-size: 0.875rem; color: var(--muted); }
-.field select { color: var(--text); font-size: 0.875rem; width: 100%; }
 .check { display: flex; align-items: center; gap: 6px; min-height: 28px; font-size: 0.875rem; }
 .check input { width: 18px; height: 18px; margin: 0; }
-.seat-hint { margin: 0; color: var(--muted); font-size: 0.875rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
-/* The Model select appears only when more than one model is published; its notes take the room they need, and the Players card grows to hold them. */
-.model-box { display: flex; flex-direction: column; gap: 4px; }
-/* The text keeps the height of its longest wording (four lines of the narrow card) and the progress bar and Retry keep their line when hidden, so nothing below moves while a model loads. */
-.model-status-row { display: flex; flex-direction: column; gap: 4px; }
-.model-status-row .seat-hint { min-height: 5.4em; }
-.model-actions { display: flex; align-items: center; gap: 8px; min-height: 30px; }
-.model-progress { width: 64px; accent-color: var(--accent); }
-.model-retry { padding: 2px 10px; font-size: 0.875rem; }
-.walls { color: var(--muted); font-size: 0.875rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.walls { flex: none; min-width: 6.2em; text-align: right; color: var(--muted); font-size: 0.875rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .walls b { color: var(--text); font-size: 0.9375rem; }
 .swap { align-self: center; font-size: 0.875rem; margin: -2px 0; }
 /* A wide column: the two seats side by side, player 1 on the left, Swap sides between them, so the moves come up beside the board. */
@@ -329,7 +317,7 @@ select {
   /* The disc moves into the heading's line, so a seat's controls and notes get the seat's full width. */
   .seat { display: block; position: relative; padding: 10px; }
   .disc { position: absolute; left: 10px; top: 8px; }
-  .seat-head { min-height: 30px; align-items: center; padding-left: 40px; margin-bottom: 4px; }
+  .seat-head { height: 30px; padding-left: 40px; margin-bottom: 4px; }
 }
 
 /* A fixed height, so the card keeps its size as the game goes on and nothing under it moves when the moves come in; the list scrolls inside.
@@ -349,11 +337,12 @@ select {
 .moves li button { border: none; background: none; padding: 0 6px; margin-left: -6px; border-radius: 6px; min-height: 24px; min-width: 28px; }
 .moves .latest { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
-/* The Games card grows with its rows: no box scrolls inside it. It sits below the game controls, so nothing that matters moves.
+/* The Games card keeps one height whatever the number of games: the tally and the rows scroll inside it, so nothing around it moves.
    The latest games show first; the rest are a button away. In a narrow card each game is a short block of lines;
    in a wide one the table has its columns. */
 .games { display: flex; flex-direction: column; gap: 8px; container-type: inline-size; }
 .games h2 { margin: 0; }
+.games-body { height: 22rem; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
 .tally { margin: 0; padding-left: 18px; font-size: 0.875rem; }
 .games-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .games-table th, .games-table td { padding: 4px 6px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
@@ -389,14 +378,14 @@ details.card > :not(summary) + * { margin-top: 10px; }
 button.icon { width: 36px; height: 32px; padding: 0; display: grid; place-items: center; }
 button.icon svg { width: 16px; height: 16px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 button.theme-toggle svg { width: 20px; height: 20px; stroke-linecap: round; }
-.viewing { margin: 6px 0 8px; padding: 3px 8px; min-height: 2em; border-radius: 8px; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.viewing { margin: 6px 0 8px; padding: 3px 8px; height: 2em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 8px; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .viewing.past { background: var(--surface); box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
 .review-nav .quiet.live { visibility: hidden; }
 .analysis-box { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 .analysis-box h3 { margin: 0 0 6px; font-size: 0.875rem; font-weight: 650; }
 .analysis-box h3 .hint { font-weight: 400; }
 .analysis-box > * + * { margin-top: 8px; }
-.analysis-box > .hint { min-height: 2.9em; }
+.analysis-box > .hint { height: 2.9em; overflow: hidden; }
 .lines { list-style: none; margin: 0; padding: 0; height: 90px; display: flex; flex-direction: column; gap: 4px; } /* three rows */
 .lines li { height: 26px; display: grid; grid-template-columns: 1.2em 3.4em minmax(0, 1fr) 3em; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
 .lines .rank { color: var(--muted); font-size: 0.875rem; }
@@ -419,6 +408,7 @@ button.theme-toggle svg { width: 20px; height: 20px; stroke-linecap: round; }
   background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 20px var(--shadow);
 }
 .network-pop p { margin: 0; }
+.network-pop button { align-self: start; }
 .net-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
 .net-dot[data-tone="ok"] { background: var(--accent); }
 .net-dot[data-tone="busy"] { background: var(--busy); }
@@ -433,14 +423,13 @@ button.theme-toggle svg { width: 20px; height: 20px; stroke-linecap: round; }
   .network-pop { right: 16px; }
 }
 
-/* Very narrow phones: the title and the theme button share the first line, the chip and Retry download the second. */
+/* Very narrow phones: the title and the theme button share the first line, the chip the second. */
 @media (max-width: 379px) {
   .topbar { flex-wrap: wrap; gap: 2px 8px; padding-top: 6px; }
   .topbar-end { display: contents; }
   .topbar h1 { flex: 1 1 calc(100% - 44px); min-width: 0; order: 0; } /* fills the first line beside the theme button, so the chip starts the second */
   .topbar-end .theme-toggle { order: 1; width: 28px; height: 28px; }
   .network { order: 2; }
-  #network-retry { order: 3; }
 }
 
 /* Board (SVG). Pointer events are resolved by geometry on the svg itself. */
@@ -492,10 +481,27 @@ button.theme-toggle svg { width: 20px; height: 20px; stroke-linecap: round; }
 .tick.p2::before { background: var(--p2); }
 .eval-ticks.right .tick::before { clip-path: polygon(35% 0, 100% 0, 100% 100%, 35% 100%, 0 50%); }
 
-/* About the bots: plain words, then the network drawn top to bottom from its arch.json, with the same steps as a list. */
-.about p { margin: 0 0 8px; font-size: 0.875rem; }
+/* About the bots: a tab for the heuristic bots, then one per network: what sets it apart, its inputs, its structure
+   drawn top to bottom from its arch.json, and its size. The chosen tab is underlined in the accent colour. */
+.about p { margin: 0 0 8px; font-size: 0.875rem; max-width: 75ch; }
 .about h3 { margin: 12px 0 4px; font-size: 0.875rem; font-weight: 650; }
-.arch-diagram { display: block; width: 100%; max-width: 300px; height: auto; margin: 4px auto 8px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+.tabs [role="tab"] { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 6px 10px; font-size: 0.875rem; color: var(--muted); }
+.tabs [role="tab"][aria-selected="true"] { color: var(--text); font-weight: 650; border-bottom-color: var(--accent); }
+.tabs [role="tab"]:hover { color: var(--text); }
+/* Every tab's panel has one height, so choosing a tab moves nothing on the page: a longer one scrolls inside. On a wide card the drawing goes beside the words. */
+.about { container-type: inline-size; }
+.tab-panel { height: 24rem; overflow-y: auto; }
+.tab-panel:focus-visible { outline-offset: 4px; }
+@container (min-width: 640px) {
+  .tab-panel { display: grid; grid-template-columns: minmax(0, 1fr) 300px; column-gap: 24px; align-content: start; }
+  .tab-panel > * { grid-column: 1; }
+  .tab-panel > .arch-diagram { grid-column: 2; grid-row: 1 / span 6; }
+}
+.planes { margin: 0 0 8px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 0.875rem; }
+.planes li { padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.about .aside { margin-top: 10px; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--surface); font-style: italic; }
+.arch-diagram { display: block; width: 100%; max-width: 300px; height: auto; margin: 4px 0 8px; }
 .arch-box { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
 .arch-box.head { stroke: var(--accent); stroke-width: 2; }
 .arch-block { fill: var(--eval-p1); stroke: var(--text); stroke-width: 1; }
@@ -503,16 +509,6 @@ button.theme-toggle svg { width: 20px; height: 20px; stroke-linecap: round; }
 .arch-flow { stroke: var(--muted); stroke-width: 2; }
 .arch-label { fill: var(--text); font-size: 13px; text-anchor: middle; dominant-baseline: central; }
 .arch-label.small { fill: var(--muted); font-size: 12px; }
-.arch-steps { margin: 0 0 8px; padding-left: 20px; font-size: 0.875rem; }
-.arch-steps li + li { margin-top: 4px; }
-.about { container-type: inline-size; }
-.about p { max-width: 75ch; }
-/* A wide card: the drawing beside its steps. */
-@container (min-width: 640px) {
-  .arch { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 4px 20px; align-items: start; }
-  .arch-diagram { margin: 4px 0 8px; }
-  .arch > .hint { grid-column: 1 / -1; }
-}
 
 /* Forced colours (Windows contrast themes): the system colours take over, but the eval bar, its markers and the network's dot
    keep theirs, as they carry the reading itself; the side to move and the main button keep an outline. */

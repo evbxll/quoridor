@@ -3,8 +3,8 @@ import { element } from "../dom";
 import { describeNetwork } from "../networkText";
 import { setHelp } from "../tooltip";
 
-/** Draws where the network stands: the chip in the top bar and its popover, with the download progress and the retry button. */
-export function drawNetwork(state: ModelState, size: number): void {
+/** Draws where the network stands: the chip in the top bar and its popover, with the download progress and the retry button, shown also when a seat's own network failed (`seatFailed`). */
+export function drawNetwork(state: ModelState, size: number, seatFailed: boolean): void {
   const networkProgress = element("network-progress", HTMLProgressElement);
   const networkRetry = element("network-retry", HTMLButtonElement);
   const { line, chip, tone } = describeNetwork(state, size);
@@ -22,6 +22,7 @@ export function drawNetwork(state: ModelState, size: number): void {
       networkProgress.value = state.loaded;
     }
   } else networkProgress.hidden = true;
-  if (state.status !== "failed" && document.activeElement === networkRetry) element("network-summary", HTMLElement).focus();
-  networkRetry.hidden = state.status !== "failed";
+  const failed = state.status === "failed" || seatFailed;
+  if (!failed && document.activeElement === networkRetry) element("network-summary", HTMLElement).focus();
+  networkRetry.hidden = !failed;
 }

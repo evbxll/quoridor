@@ -113,6 +113,15 @@ export function setHelp(trigger: HTMLElement, text: string, described: HTMLEleme
   }
   if (tip.textContent !== text) tip.textContent = text;
 }
+
+/** The element a blurb describes: a label's own control, or the trigger itself. */
+const describedBy = (trigger: HTMLElement): HTMLElement => (trigger instanceof HTMLLabelElement ? (trigger.querySelector<HTMLElement>("input, select") ?? trigger) : trigger);
+
+/** The blurb of a control marked `data-help`: what it does, then `extra`, then why it cannot be used now, if it cannot. */
+export function drawHelp(trigger: HTMLElement, reason = "", extra = ""): void {
+  const parts = [trigger.dataset["help"] ?? "", extra, reason === "" ? "" : `${reason}.`];
+  setHelp(trigger, parts.filter((part) => part !== "").join(" "), describedBy(trigger));
+}
 /** Space between a marker and its blurb, and the least space left at the viewport's edge. */
 const GAP = 8;
 
@@ -235,7 +244,7 @@ export class Tooltips {
       const trigger = this.anchor;
       // A popover's summary says nothing more while the popover it opens is showing.
       const popoverOpen = trigger?.matches("details[open] > summary") ?? false;
-      const shown = tip.id === open && trigger !== null && !popoverOpen && trigger.getClientRects().length > 0 && getComputedStyle(trigger).visibility !== "hidden";
+      const shown = tip.id === open && trigger !== null && !popoverOpen && tip.textContent !== "" &&trigger.getClientRects().length > 0 && getComputedStyle(trigger).visibility !== "hidden";
       if (!shown && tip.hidden) continue;
       tip.hidden = !shown;
       if (shown) {

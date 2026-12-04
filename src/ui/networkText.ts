@@ -14,8 +14,8 @@ export function describeNetwork(state: ModelState, size: number): { line: string
         return { line: `Network: not usable. ${state.message ?? ""}`.trim(), short: "not usable", chip: "not usable", tone: "bad" };
       }
       return state.reason === "not-offered"
-        ? { line: `Network: not offered at ${size} × ${size}. Strong and Max are off; Beginner and Normal play.`, short: "not offered at this size", chip: "not offered here", tone: "off" }
-        : { line: "Network: none is published yet. Strong and Max are off; Beginner and Normal play.", short: "none published", chip: "not published", tone: "off" };
+        ? { line: `Network: not offered at ${size} × ${size}. The network players are off; Beginner and Normal play.`, short: "not offered at this size", chip: "not offered here", tone: "off" }
+        : { line: "Network: none is published yet. The network players are off; Beginner and Normal play.", short: "none published", chip: "not published", tone: "off" };
     case "downloading": {
       const percent = state.total === null ? null : Math.floor((state.loaded / state.total) * 100);
       const done = state.total === null ? `${megabytes(state.loaded)} MB` : `${megabytes(state.loaded)} of ${megabytes(state.total)} MB`;

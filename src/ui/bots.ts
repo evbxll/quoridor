@@ -121,6 +121,6 @@ export function snapToPreset(bot: Bot): Preset {
 
 /** What a bot does, in one short line for the seat picker's blurb: "Searches 100 positions a move by shortest-path distances". */
 export function botDescription(bot: Bot): string {
-  const how = bot.engine === "network" ? `The neural network, searching ${bot.simulations} positions a move` : `Searches ${bot.simulations} positions a move by shortest-path distances`;
+  const how = bot.engine === "network" ? `A neural network searching ${bot.simulations} positions a move` : `Searches ${bot.simulations} positions a move by shortest-path distances`;
   return `${how}${bot.vary ? ", with varied picks" : ""}`;
 }

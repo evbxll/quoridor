@@ -23,12 +23,12 @@
     <header class="topbar">
       <h1>Quoridor</h1>
       <div class="topbar-end">
-        <button id="network-retry" type="button" hidden>Retry download</button>
         <details id="network" class="network">
           <summary id="network-summary"><span id="network-dot" class="net-dot" aria-hidden="true"></span><span id="network-chip"></span><progress id="network-progress" aria-label="Network download progress" hidden></progress></summary>
           <div class="network-pop">
             <p id="network-text"></p>
             <p id="isolation" class="hint"></p>
+            <button id="network-retry" type="button" hidden>Retry download</button>
           </div>
         </details>
         <button id="theme" class="icon theme-toggle" type="button" aria-label="Switch theme">
@@ -118,11 +118,14 @@
               <div class="seat-body">
                 <div class="seat-head">
                   <label for="player-p1">Player 1</label>
+                  <span id="note-p1" class="seat-note"></span>
                   <span id="walls-p1" class="walls"></span>
                 </div>
                 <select id="player-p1" class="player"></select>
-                <div id="bot-p1" class="bot-settings" role="group" aria-label="Player 1 bot settings" hidden></div>
-                <p id="note-p1" class="seat-note"></p>
+                <div id="strength-p1" class="segmented strength" role="radiogroup" aria-label="Player 1 strength" data-help="How hard a network player searches: Fast looks at 32 positions a move, Strong at 200, slower but stronger.">
+                  <label><input type="radio" name="strength-p1" value="fast" checked />Fast</label>
+                  <label><input type="radio" name="strength-p1" value="strong" />Strong</label>
+                </div>
               </div>
             </div>
             <button id="swap" class="swap quiet" type="button" data-help="Swaps which side each player plays, keeping the game as it is."><span aria-hidden="true">&#8645;</span> Swap sides</button>
@@ -131,11 +134,14 @@
               <div class="seat-body">
                 <div class="seat-head">
                   <label for="player-p2">Player 2</label>
+                  <span id="note-p2" class="seat-note"></span>
                   <span id="walls-p2" class="walls"></span>
                 </div>
                 <select id="player-p2" class="player"></select>
-                <div id="bot-p2" class="bot-settings" role="group" aria-label="Player 2 bot settings" hidden></div>
-                <p id="note-p2" class="seat-note"></p>
+                <div id="strength-p2" class="segmented strength" role="radiogroup" aria-label="Player 2 strength" data-help="How hard a network player searches: Fast looks at 32 positions a move, Strong at 200, slower but stronger.">
+                  <label><input type="radio" name="strength-p2" value="fast" checked />Fast</label>
+                  <label><input type="radio" name="strength-p2" value="strong" />Strong</label>
+                </div>
               </div>
             </div>
           </section>
@@ -165,7 +171,7 @@
             </div>
           </section>
 
-          <details id="how-to-move" class="card" hidden>
+          <details id="how-to-move" class="card">
             <summary>How to move</summary>
             <p id="board-help" class="hint">
               Click a cell to move your pawn, or a groove between cells to place a wall; on a touch screen tap a groove
@@ -179,19 +185,23 @@
 
       <!-- The page's full width under the game: the record of games and how the bots work. -->
       <div class="more">
-        <section id="games" class="card games" aria-labelledby="games-title" hidden>
+        <section id="games" class="card games" aria-labelledby="games-title">
           <h2 id="games-title">Games</h2>
-          <ul id="games-tally" class="tally" aria-label="Record per player"></ul>
           <p class="hint">Score = wins + half the draws, per board size. Under about 20 games, differences are noise. Games with the same player on both sides, or with a seat changed part-way, are listed but not counted. The last 200 games are kept.</p>
-          <!-- Roles kept explicitly: a narrow card lays the rows out as blocks, which some browsers would otherwise stop reading as a table. -->
-          <table class="games-table" role="table">
-            <caption class="sr-only">Games finished, newest first. Open replaces the game on the board.</caption>
-            <thead role="rowgroup">
-              <tr role="row"><th scope="col" role="columnheader">Game</th><th scope="col" role="columnheader">Player 1</th><th scope="col" role="columnheader">Player 2</th><th scope="col" role="columnheader">Result</th><th scope="col" role="columnheader">Moves</th><th scope="col" role="columnheader"><span class="sr-only">Link</span></th></tr>
-              </thead>
-            <tbody id="games-rows" role="rowgroup"></tbody>
-          </table>
-          <button id="games-more" class="quiet games-more" type="button" aria-controls="games-rows" aria-expanded="false" hidden></button>
+          <!-- A fixed height whatever the number of games: the tally and the rows scroll inside it, so nothing around the card moves as games finish. -->
+          <div class="games-body">
+            <p id="games-empty" class="hint">No games finished yet.</p>
+            <ul id="games-tally" class="tally" aria-label="Record per player"></ul>
+            <!-- Roles kept explicitly: a narrow card lays the rows out as blocks, which some browsers would otherwise stop reading as a table. -->
+            <table class="games-table" role="table">
+              <caption class="sr-only">Games finished, newest first. Open replaces the game on the board.</caption>
+              <thead role="rowgroup">
+                <tr role="row"><th scope="col" role="columnheader">Game</th><th scope="col" role="columnheader">Player 1</th><th scope="col" role="columnheader">Player 2</th><th scope="col" role="columnheader">Result</th><th scope="col" role="columnheader">Moves</th><th scope="col" role="columnheader"><span class="sr-only">Link</span></th></tr>
+                </thead>
+              <tbody id="games-rows" role="rowgroup"></tbody>
+            </table>
+            <button id="games-more" class="quiet games-more" type="button" aria-controls="games-rows" aria-expanded="false" hidden></button>
+          </div>
           <div id="games-ask" class="games-ask off" role="group" aria-label="Replace the current game?">
             <span id="games-ask-text"></span>
             <button id="games-yes" type="button">Yes, open</button>
@@ -203,17 +213,15 @@
           </div>
         </section>
 
+        <!-- One tab for the heuristic bots, then one per published network, added as each network's card is read (src/ui/view/about.ts). -->
         <section id="about" class="card about" aria-labelledby="about-title">
           <h2 id="about-title">About the bots</h2>
-          <p><b>Beginner and Normal</b> search ahead using shortest-path distances: how far each pawn is from its goal row, and how walls change that.</p>
-          <p><b>Strong and Max</b> search ahead with a neural network, a <b>convolutional</b> one. It reads the position and gives every move a score, and the whole position a chance to win.</p>
-          <div id="arch" class="arch" hidden>
-            <svg id="arch-diagram" class="arch-diagram" aria-hidden="true" focusable="false"></svg>
-            <ol id="arch-steps" class="arch-steps" aria-label="The network, from input to outputs"></ol>
-            <p id="arch-size" class="hint"></p>
+          <div id="about-tabs" class="tabs" role="tablist" aria-labelledby="about-title">
+            <button id="about-tab-0" type="button" role="tab" aria-selected="true" aria-controls="about-panel-0">Heuristic search</button>
           </div>
-          <h3>What is a convolutional network?</h3>
-          <p>It looks at the board through a small window, 3 × 3 squares, that slides over every square, so a pattern it knows in one corner it knows anywhere. Each layer looks at the layer before it, so deeper layers see further: a wall several squares away, or a race between the two pawns. As the window does not depend on the size of the board, the same network can play several board sizes.</p>
+          <div id="about-panel-0" class="tab-panel" role="tabpanel" aria-labelledby="about-tab-0" tabindex="0">
+            <p><b>Beginner and Normal</b> search ahead using shortest-path distances: how far each pawn is from its goal row, and how a wall changes that. Normal looks at 100 positions a move and plays the best it finds; Beginner looks at 5 and picks loosely among them.</p>
+          </div>
         </section>
       </div>
     </main>

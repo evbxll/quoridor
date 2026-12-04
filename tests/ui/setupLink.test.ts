@@ -10,11 +10,23 @@ const SEATS: readonly Player[] = [HUMAN, ...PRESETS.map((preset) => botOf(preset
 
 describe("seat codes", () => {
   it("are short", () => {
-    expect(SEATS.map(seatCode)).toEqual(["p", "h5v", "h100", "n32", "n200", "n200~s9-fpu-basic-g112"]);
+    expect(SEATS.map((seat) => seatCode(seat))).toEqual(["p", "h5v", "h100", "n32", "n200", "n200~s9-fpu-basic-g112"]);
+  });
+
+  it("name a network's model and strength: the main model by its id once it is known, a heuristic bot none", () => {
+    expect(SEATS.map((seat) => seatCode(seat, "conv-main"))).toEqual(["p", "h5v", "h100", "n32~conv-main", "n200~conv-main", "n200~s9-fpu-basic-g112"]);
+    expect(addressOf("#n=9&m=e2", { p1: botOf("fast"), p2: botOf("normal") }, "conv-main")).toBe("#n=9&p1=n32~conv-main&p2=h100&m=e2");
   });
 
   it("read back to the same seat", () => {
     for (const seat of SEATS) expect(parseSeat(seatCode(seat))).toEqual(seat);
+  });
+
+  it("read old network codes as the strength nearest their simulations: n32 is Fast, n200 Strong, on the model they name or the main one", () => {
+    expect(parseSeat("n32")).toEqual(botOf("fast"));
+    expect(parseSeat("n200")).toEqual(botOf("strong"));
+    expect(parseSeat("n100~dense-v1")).toEqual(withModel(botOf("strong"), "dense-v1")); // 200/100 < 100/32
+    expect(parseSeat("n32~conv-main")).toEqual(withModel(botOf("fast"), "conv-main"));
   });
 
   it("refuse anything else, so a hostile or broken link cannot seat it", () => {

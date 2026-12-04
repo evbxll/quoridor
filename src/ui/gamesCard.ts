@@ -48,12 +48,13 @@ const notes = (game: GameRecord): string => (game.seatChanged ? " (seat changed)
 
 const percent = (share: number): string => `${Math.round(share * 100)}%`;
 
-/** The "Games" card: the tally per player, then the latest games finished, newest first, with all of them a button away. Shown once there is one. Built with text nodes only. */
+/** The "Games" card: the tally per player, then the latest games finished, newest first, with all of them a button away; until a game is finished, a line that says so. Built with text nodes only. */
 export class GamesCard {
   private readonly card = element("games", HTMLElement);
   private readonly tally = element("games-tally", HTMLUListElement);
   private readonly body = element("games-rows", HTMLTableSectionElement);
   private readonly more = element("games-more", HTMLButtonElement);
+  private readonly empty = element("games-empty", HTMLElement);
   private showAll = false;
   private readonly clearButton = element("games-clear", HTMLButtonElement);
   private drawn = "";
@@ -102,7 +103,7 @@ export class GamesCard {
   /** Redraws if the games changed. Safe to call after every change to the page. */
   draw(): void {
     const games = this.history.games;
-    this.card.hidden = games.length === 0;
+    this.empty.hidden = games.length > 0;
     const signature = `${drawSignature(games)}|${this.showAll}`;
     if (signature === this.drawn) return;
     this.drawn = signature;

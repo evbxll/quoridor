@@ -16,23 +16,28 @@ export interface Dropped {
   readonly model: string;
 }
 
-/** The seats with a model the board does not offer, and the players with that model taken away (the main bot plays instead). */
-export function dropUnplayable(players: Players, offered: Offered, size: number): { readonly players: Players; readonly dropped: readonly Dropped[] } {
+/**
+ * The seats with a model the board does not offer, and the players with that model taken away (the board's main
+ * network plays instead). A seat that names the main network itself (a link writes its id) is the main network:
+ * its model is taken away without counting as dropped.
+ */
+export function dropUnplayable(players: Players, offered: Offered, size: number, mainId: string | null): { readonly players: Players; readonly dropped: readonly Dropped[] } {
   const dropped: Dropped[] = [];
   const next = { ...players };
   for (const side of ["p1", "p2"] as const) {
     const seat = players[side];
-    if (seat === HUMAN || seat.model === undefined || playableModel(seat.model, offered, size) !== undefined) continue;
-    dropped.push({ side, model: seat.model });
+    if (seat === HUMAN || seat.model === undefined) continue;
+    if (seat.model !== mainId && playableModel(seat.model, offered, size) !== undefined) continue;
+    if (seat.model !== mainId) dropped.push({ side, model: seat.model });
     next[side] = withModel(seat, undefined);
   }
   return { players: next, dropped };
 }
 
-/** One sentence for every seat that lost its model, or null if none did. */
-export function droppedSentence(dropped: readonly Dropped[], size: number, nameOf: (id: string) => string): string | null {
+/** One sentence for every seat that lost its model, naming the network that plays instead (`main`), or null if none did. */
+export function droppedSentence(dropped: readonly Dropped[], size: number, nameOf: (id: string) => string, main: string): string | null {
   if (dropped.length === 0) return null;
-  const parts = dropped.map(({ side, model }) => `${capitalized(nameOf(model))} is not offered on ${size} × ${size}, so player ${side === "p1" ? 1 : 2} plays the main network`);
+  const parts = dropped.map(({ side, model }) => `${capitalized(nameOf(model))} does not play ${size} × ${size}, so player ${side === "p1" ? 1 : 2} plays ${main}`);
   return `${parts.join("; ")}.`;
 }
 

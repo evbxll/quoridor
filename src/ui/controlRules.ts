@@ -36,8 +36,6 @@ export interface Usable {
  * with its reason, so nothing appears, disappears or moves when the seats or the game change.
  */
 export interface Controls {
-  /** The "How to move" help: someone has to move by hand. */
-  readonly howToMove: boolean;
   /** The evaluation bar beside the board. */
   readonly evalBar: boolean;
   /** Start, Pause and Resume, with what the button says. */
@@ -71,7 +69,6 @@ export function controlStates(state: ControlInputs): Controls {
   const startLabel = person ? "Start" : state.gameOver ? (state.countdown ? "Next game starting" : "Game over") : state.running ? "Pause" : state.started ? "Resume" : "Start";
   const stepReason = person ? TWO_BOTS : state.gameOver ? "The game is over" : state.running ? "Pause to step" : "Waiting for the bot";
   return {
-    howToMove: person,
     evalBar: state.networkPublished && (!person || state.showEvaluation),
     start: { ...usable(!person && !state.gameOver, startReason), label: startLabel },
     step: usable(state.canStep, stepReason),

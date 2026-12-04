@@ -44,7 +44,7 @@ describe("ModelManager keyed by model id", () => {
     const { manager, requested } = build();
     expect(manager.stateOf("m2")).toEqual({ status: "checking" });
     await manager.select(9);
-    expect(manager.gallery).toEqual(["m2", "m3"]);
+    expect(manager.published).toEqual(["m1", "m2", "m3"]);
     expect(manager.stateOf("m2")).toEqual({ status: "idle" });
     expect(manager.stateOf("ghost")).toEqual({ status: "unavailable", reason: "unknown-model" });
     expect(requested.filter((url) => /m2|m3/.test(url))).toEqual([]);
@@ -148,7 +148,7 @@ describe("ModelManager keyed by model id", () => {
     await expect(manager.card("ghost")).rejects.toThrow("no model ghost");
   });
 
-  it("offers the network on 13 x 13 only where the index lists a bot for it; Strong and Max stay off otherwise", async () => {
+  it("offers the network on 13 x 13 only where the index lists a bot for it; the network players stay off otherwise", async () => {
     const without = build({}, { models, bots: { 5: "m1", 7: "m1", 9: "m1", 11: "m1" }, gallery: [] }).manager;
     await without.select(9);
     expect(without.state(13)).toEqual({ status: "unavailable", reason: "none-published" });
@@ -183,7 +183,7 @@ describe("ModelManager keyed by model id", () => {
   it("leaves an index without a gallery exactly as it was", async () => {
     const { manager, requested } = build({}, { models, bots: { 9: "m1" } });
     await manager.select(9);
-    expect(manager.gallery).toEqual([]);
+    expect(manager.published).toEqual(["m1"]);
     expect(manager.state(9)).toMatchObject({ status: "ready", model: "m1" });
     expect(requested.filter((url) => url.endsWith(".onnx") || url.endsWith("card.json")).sort()).toHaveLength(2);
   });

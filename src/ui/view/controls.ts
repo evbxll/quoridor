@@ -1,16 +1,7 @@
 import type { Controls, Usable } from "../controlRules";
 import type { GameController } from "../controller";
 import { element, setEnabled } from "../dom";
-import { setHelp } from "../tooltip";
-
-/** The element a blurb describes: a label's own control, or the trigger itself. */
-const describedBy = (trigger: HTMLElement): HTMLElement => (trigger instanceof HTMLLabelElement ? (trigger.querySelector<HTMLElement>("input, select") ?? trigger) : trigger);
-
-/** The blurb of a control marked `data-help`: what it does, then `extra`, then why it cannot be used now, if it cannot. */
-function drawHelp(trigger: HTMLElement, reason = "", extra = ""): void {
-  const parts = [trigger.dataset["help"] ?? "", extra, reason === "" ? "" : `${reason}.`];
-  setHelp(trigger, parts.filter((part) => part !== "").join(" "), describedBy(trigger));
-}
+import { drawHelp } from "../tooltip";
 
 /** Gives every control marked `data-help` its blurb; those with a state get theirs again from `drawControls`. */
 export function attachHelp(root: ParentNode): void {
@@ -36,7 +27,6 @@ export function drawControls(controls: Controls, controller: GameController): vo
   const sizeSelect = element("size", HTMLSelectElement);
   const newButton = element("new", HTMLButtonElement);
   const toggleButton = element("toggle", HTMLButtonElement);
-  element("how-to-move", HTMLElement).hidden = !controls.howToMove;
   drawCheck("show-eval", controls.showEvaluation);
   drawCheck("analysis-toggle", controls.analysis);
   // The board size waits for New game; the button says so while it differs from the game on the board.

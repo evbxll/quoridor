@@ -65,8 +65,9 @@ describe("the board's column", () => {
 describe("the Games card", () => {
   const games = html.slice(html.indexOf('id="games"'), html.indexOf("</section>", html.indexOf('id="games"')));
 
-  it("has no box that scrolls inside it, and a real table with a caption and column headers", () => {
-    expect(games).not.toMatch(/tabindex|role="region"|games-scroll/);
+  it("keeps one height whatever the number of games: the tally and the rows scroll in a fixed-height body; a real table with a caption and column headers", () => {
+    expect(games).toMatch(/<div class="games-body">[\s\S]*id="games-tally"[\s\S]*id="games-rows"/);
+    expect(css).toMatch(/\.games-body \{ height: [0-9.]+rem; overflow-y: auto;/);
     expect(games).toContain('<table class="games-table" role="table">');
     expect(games).toMatch(/<caption[^>]*>Games finished, newest first/);
     expect(games.match(/scope="col" role="columnheader"/g)).toHaveLength(6);

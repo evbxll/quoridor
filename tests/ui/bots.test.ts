@@ -47,8 +47,8 @@ describe("presets", () => {
     expect(PRESETS.map(botDescription)).toEqual([
       "Searches 5 positions a move by shortest-path distances, with varied picks",
       "Searches 100 positions a move by shortest-path distances",
-      "The neural network, searching 32 positions a move",
-      "The neural network, searching 200 positions a move",
+      "A neural network searching 32 positions a move",
+      "A neural network searching 200 positions a move",
     ]);
     for (const preset of PRESETS) expect(botDescription(preset)).not.toMatch(/elo|rating|ladder/i);
   });

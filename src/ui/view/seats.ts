@@ -3,6 +3,7 @@ import type { GameController, Side } from "../controller";
 import { element } from "../dom";
 import type { SeatControls } from "../seatControls";
 import { seatNote } from "../status";
+import { setHelp } from "../tooltip";
 
 const SIDES = ["p1", "p2"] as const;
 
@@ -23,6 +24,8 @@ export function drawSeats(
     controls[side].draw();
     const noteElement = element(`note-${side}`, HTMLElement);
     if (noteElement.textContent !== note) noteElement.textContent = note;
+    // Cut short in its line; the whole of it is the blurb.
+    setHelp(noteElement, note);
     const seatElement = element(`seat-${side}`, HTMLElement);
     seatElement.classList.toggle("to-move", toMove);
     seatElement.classList.toggle("thinking", toMove && controller.thinking);

@@ -36,7 +36,6 @@ describe("controlStates", () => {
     expect(controls.retry.reason).toBe("Only after a bot could not move");
     expect(controls.cancel.reason).toBe("Only while the next game counts down");
     expect(controls.showEvaluation.reason).toBe("Always shown while two bots play");
-    expect(controls.howToMove).toBe(false);
   });
 
   it("greys out Start, Step, Speed and auto-play while a person plays, and Undo until they have moved", () => {
@@ -46,7 +45,6 @@ describe("controlStates", () => {
       for (const name of ["start", "step", "speed", "autoPlay", "autoOptions"] as const) expect(controls[name].reason, name).toBe("Only when two bots play");
       expect(controls.start.label).toBe("Start");
       expect(controls.undo.reason).toBe("No move of yours to undo");
-      expect(controls.howToMove).toBe(true);
     }
     expect(states({ players: PERSON, canStep: false, canUndo: true, started: true }).undo).toEqual({ enabled: true, reason: "" });
   });

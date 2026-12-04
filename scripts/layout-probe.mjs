@@ -8,7 +8,8 @@
 // more than half a pixel fails the run, and so does the page growing wider than the window. Then it
 // steps two Beginners through their first moves and checks that neither the controls nor the move list
 // and the cards after it move as the moves come in, and plays two Beginners with auto-play on and checks
-// the controls during the countdown to the next game. On a 13 x 13 board it checks the cell count, the file labels a to m, the board's
+// the controls during the countdown to the next game. It catches a bot thinking after Step, and chooses each tab of
+// About the bots in turn, and fails if the seats, their notes, the status line or any card moves either time. On a 13 x 13 board it checks the cell count, the file labels a to m, the board's
 // label, and that the controls sit where they sat on 9 x 9; the later checks in each run then play on that board.
 // Where the board's column stays in view (a wide, tall window), it scrolls the column beside the
 // board from top to bottom and fails if the board or its controls leave the window at any step. It
@@ -38,8 +39,12 @@ const WIDTHS = [
 const THEMES = ["light", "dark"];
 /** The controls that must not move, by id. */
 const WATCHED = ["toggle", "step", "board", "eval"];
-/** What must not move as the first moves of a game come in: the controls, and the move list and the cards after it. */
-const FIRST_MOVES_WATCHED = [...WATCHED, "moves", "auto", "about"];
+/**
+ * What must not move or change size as a game is played, a bot thinks or an About tab is chosen: the controls, the
+ * seats and their notes, the status line, the move list, and the cards after it. Nothing on the page sizes itself to
+ * its text; only the element a person opens or closes may change.
+ */
+const FIRST_MOVES_WATCHED = [...WATCHED, "moves", "auto", "about", "games", "status", "seat-p1", "seat-p2", "note-p1", "note-p2"];
 const TOLERANCE = 0.5;
 
 const args = process.argv.slice(2);
@@ -286,6 +291,50 @@ const FIRST_MOVES = `(async () => {
 })()`;
 
 /** Two Beginners at instant speed with auto-play on, measured before Start and during the countdown to the next game. */
+/**
+ * Two bots, the slowest the page offers (a network at Strong, else Normal), measured paused and then while one thinks
+ * after Step: the seat's note says "Thinking…" then, and nothing may move. Reports whether the thinking state was seen.
+ */
+const THINKING = `(async () => {
+  ${IN_PAGE}
+  for (const side of ["p1", "p2"]) {
+    const select = document.getElementById("player-" + side);
+    const network = [...select.options].find((o) => o.value.startsWith("net:") && !o.disabled);
+    select.value = network ? network.value : "normal";
+    fire(select, "change");
+    const strong = document.querySelector("#strength-" + side + " input[value=strong]");
+    if (network && !strong.checked) strong.click();
+  }
+  document.getElementById("new").click();
+  await settle();
+  const before = measure();
+  document.getElementById("step").click();
+  let seen = false;
+  const started = Date.now();
+  while (!seen && Date.now() - started < 3000) {
+    seen = document.querySelector(".seat.thinking") !== null;
+    if (!seen) await new Promise((resolve) => setTimeout(resolve, 2));
+  }
+  const during = measure();
+  const note = document.querySelector(".seat.thinking .seat-note")?.textContent ?? "";
+  while (document.querySelector(".seat.thinking") !== null && Date.now() - started < 30000) await pause(50);
+  return { before, during, seen, note };
+})()`;
+
+/** Each tab of About the bots chosen in turn, measured after each: nothing on the page may move, the card included. */
+const ABOUT_TABS = `(async () => {
+  ${IN_PAGE}
+  const tabs = [...document.querySelectorAll("#about-tabs [role=tab]")];
+  const before = measure();
+  const after = [];
+  for (const tab of [...tabs.slice(1), tabs[0]]) {
+    tab.click();
+    await settle();
+    after.push({ tab: tab.textContent, at: measure() });
+  }
+  return { before, after, tabs: tabs.length };
+})()`;
+
 const COUNTDOWN = `(async () => {
   ${IN_PAGE}
   for (const side of ["p1", "p2"]) {
@@ -324,7 +373,7 @@ const THIRTEEN = `(async () => {
   const at = measure();
   const board = document.getElementById("board").getBoundingClientRect();
   const fitsWindow = board.top >= 0 && board.bottom <= innerHeight + 1 && board.right <= innerWidth + 1;
-  const offered = [...document.querySelectorAll("#seat-p1 select option")].filter((o) => o.value === "strong" || o.value === "max").map((o) => o.disabled);
+  const offered = [...document.querySelectorAll("#seat-p1 select option")].filter((o) => o.value.startsWith("net:")).map((o) => o.disabled);
   return { labels, cells, aria, at, fitsWindow, strongOff: offered, board: [Math.round(board.width), Math.round(board.height)] };
 })()`;
 
@@ -490,13 +539,23 @@ async function main() {
         const thirteenMoved = moved(baseline, thirteen.at);
         const files = thirteen.labels.filter((/** @type {string} */ label) => /^[a-z]$/.test(label)).join("");
         const thirteenOk = thirteen.cells === 169 && files === "abcdefghijklm" && /13 by 13/.test(thirteen.aria) && Object.keys(thirteenMoved).length === 0;
-        console.log(`${tag}: 13 x 13 board ${thirteen.cells} cells, files ${files}, board ${thirteen.board.join("x")}px; ${Object.keys(thirteenMoved).length === 0 ? "nothing moved" : `moved ${JSON.stringify(thirteenMoved)}`}; network levels disabled: ${JSON.stringify(thirteen.strongOff)}`);
+        console.log(`${tag}: 13 x 13 board ${thirteen.cells} cells, files ${files}, board ${thirteen.board.join("x")}px; ${Object.keys(thirteenMoved).length === 0 ? "nothing moved" : `moved ${JSON.stringify(thirteenMoved)}`}; networks disabled: ${JSON.stringify(thirteen.strongOff)}`);
         failures += thirteenOk ? 0 : 1;
         const countdown = await page.evaluate(COUNTDOWN);
         const countdownMoved = moved(countdown.before, countdown.during);
         const reached = /Next game/.test(countdown.label);
         console.log(`${tag}: auto-play countdown ${reached ? `reached ("${countdown.label}")` : "NOT reached"}; ${Object.keys(countdownMoved).length === 0 ? "nothing moved" : `moved ${JSON.stringify(countdownMoved)}`}`);
         failures += reached && Object.keys(countdownMoved).length === 0 ? 0 : 1;
+        /** @type {{before: Rects, during: Rects, seen: boolean, note: string}} */
+        const thinking = await page.evaluate(THINKING);
+        const thinkingMoved = moved(thinking.before, thinking.during, FIRST_MOVES_WATCHED);
+        console.log(`${tag}: a bot thinking ${thinking.seen ? `seen ("${thinking.note}")` : "NOT seen"}; ${Object.keys(thinkingMoved).length === 0 ? "nothing moved" : `moved ${JSON.stringify(thinkingMoved)}`}`);
+        failures += thinking.seen && Object.keys(thinkingMoved).length === 0 ? 0 : 1;
+        /** @type {{before: Rects, after: {tab: string, at: Rects}[], tabs: number}} */
+        const about = await page.evaluate(ABOUT_TABS);
+        const aboutMoved = about.after.map((step) => ({ tab: step.tab, moved: moved(about.before, step.at, FIRST_MOVES_WATCHED) })).filter((step) => Object.keys(step.moved).length > 0);
+        console.log(`${tag}: ${about.tabs} About tabs chosen in turn; ${aboutMoved.length === 0 ? "nothing moved" : `moved ${JSON.stringify(aboutMoved)}`}`);
+        failures += about.tabs >= 2 && aboutMoved.length === 0 ? 0 : 1;
         const bad = records.map((entry) => ({ what: entry.what, moved: moved(baseline, entry.at) })).filter((entry) => Object.keys(entry.moved).length > 0);
         const shownStart = records.filter((entry) => entry.at.toggle !== null).length;
         const wide = records.filter((entry) => Number(entry.at["wide"]) > 0).map((entry) => entry.what);

@@ -104,19 +104,25 @@ describe("a model the board does not offer", () => {
   });
 
   it("is taken from the seats that hold it, leaving the others as they are", () => {
-    const { players: next, dropped } = dropUnplayable(players("fc", "conv"), offered, 7);
+    const { players: next, dropped } = dropUnplayable(players("fc", "conv"), offered, 7, "main");
     expect(next).toEqual(players(undefined, "conv"));
     expect(dropped).toEqual([{ side: "p1", model: "fc" }]);
-    expect(dropUnplayable(players("fc", "conv"), offered, 9).dropped).toEqual([]);
-    expect(dropUnplayable({ p1: HUMAN, p2: strong }, offered, 7).dropped).toEqual([]);
+    expect(dropUnplayable(players("fc", "conv"), offered, 9, "main").dropped).toEqual([]);
+    expect(dropUnplayable({ p1: HUMAN, p2: strong }, offered, 7, "main").dropped).toEqual([]);
+  });
+
+  it("reads a seat that names the board's main network (as a link writes it) as the main network, silently", () => {
+    const { players: next, dropped } = dropUnplayable(players("main", "fc"), offered, 9, "main");
+    expect(next).toEqual(players(undefined, "fc"));
+    expect(dropped).toEqual([]);
   });
 
   it("is said in one sentence for both seats", () => {
-    const { dropped } = dropUnplayable(players("fc", "fc"), offered, 7);
-    expect(droppedSentence(dropped, 7, (id) => `Model ${id}`)).toBe(
-      "Model fc is not offered on 7 × 7, so player 1 plays the main network; Model fc is not offered on 7 × 7, so player 2 plays the main network.",
+    const { dropped } = dropUnplayable(players("fc", "fc"), offered, 7, "main");
+    expect(droppedSentence(dropped, 7, (id) => `Model ${id}`, "Convolutional")).toBe(
+      "Model fc does not play 7 × 7, so player 1 plays Convolutional; Model fc does not play 7 × 7, so player 2 plays Convolutional.",
     );
-    expect(droppedSentence([], 7, (id) => id)).toBeNull();
+    expect(droppedSentence([], 7, (id) => id, "x")).toBeNull();
   });
 });
 

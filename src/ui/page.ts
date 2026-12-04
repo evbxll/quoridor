@@ -14,19 +14,19 @@ import { type GameRecord, GameHistory } from "./history";
 import { ModelManager, type ModelState, type StartInfo } from "../model/manager";
 import type { ModelEnv } from "../model/store";
 import { GameController, HUMAN, isOfferedSize, type Player, type Players, samePlayer, type SearchPort, type Side, type Speed } from "./controller";
-import { buildModelOptions, extraModels, modelTitle } from "./modelInfo";
+import { modelTitle, type NetworkChoice, networkChoices } from "./modelInfo";
 import { describeNetwork } from "./networkText";
 import { keepNote, saveSetupText, saveShowEval, savedSetupText, savedShowEval, savedStorage, takeNote } from "./persistence";
 import { addressOf, FIRST_VISIT_PLAYERS, isOwnAddress, keptAfterSeat, keptAfterSwap, personFirst, readSetup, seatsForLink, seatsOf, type Setup, setupText } from "./setupLink";
 import { cellAt, wallAt } from "./geometry";
 import { WallPreview } from "./pointer";
-import { Tooltips } from "./tooltip";
-import { SeatControls, type SeatContext, type ModelsView } from "./seatControls";
+import { setHelp, Tooltips } from "./tooltip";
+import { SeatControls, type SeatContext } from "./seatControls";
 import { dropUnplayable, droppedSentence, SeatModels, setSeatPlayers } from "./seatModels";
 import { supportsSize } from "../model/card";
 import { statusIsMuted, statusText } from "./status";
 import { describeTarget, findAction, moveCursor } from "./targets";
-import { showArchitecture } from "./view/about";
+import { AboutTabs } from "./view/about";
 import { drawAnalysis } from "./view/analysis";
 import { BoardView } from "./view/board";
 import { attachHelp, drawControls } from "./view/controls";
@@ -125,6 +125,8 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     const seat = controller.players[side];
     return seat !== HUMAN && seat.model !== undefined ? [seat.model] : [];
   });
+  /** The seats' own models whose download failed: the top bar's Retry download tries them again with the main network. */
+  const failedSeatModels = (): string[] => seatModelIds().filter((id) => models.stateFor(id, controller.size).status === "failed");
   const modelStatusSaid = (id: string, state: ModelState): void => {
     const title = capitalized(modelName(id));
     // The loader's messages name the model by its id, which is never said.
@@ -132,17 +134,18 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     announce(state.status === "ready" ? `${title} is ready.` : `${title} could not be loaded. ${why}`.trim());
   };
   const seatModels = new SeatModels(models, modelStatusSaid);
-  /** Cards are read once: the main model's for its strength line, and the gallery's to choose among; their labels name the models in summaries and blurbs. */
+  /** Every published model's card is read once: its name labels the seat pickers, summaries and blurbs, and it fills its tab in "About the bots". */
   const cardsAsked = new Set<string>();
   const cardsFailed = new Set<string>();
+  const about = new AboutTabs(network.env);
   const askForCards = (): void => {
-    const main = models.mainIdFor(controller.size);
-    for (const id of [...(main === null ? [] : [main]), ...extraModels(main, models.gallery)]) {
+    for (const id of models.published) {
       if (cardsAsked.has(id)) continue;
       cardsAsked.add(id);
       models.card(id).then(
         (card) => {
           setModelLabel(id, modelTitle(card));
+          about.show(models.published.flatMap((published) => models.cardIfLoaded(published) ?? []));
           reconcileModels();
           render();
         },
@@ -153,27 +156,17 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
       );
     }
   };
-  const modelsView = (): ModelsView => {
-    const mainId = models.mainIdFor(controller.size);
-    return {
-      options: buildModelOptions({ mainId, gallery: models.gallery, card: (id) => models.cardIfLoaded(id), size: controller.size, cardFailed: (id) => cardsFailed.has(id) }),
-      card: (id) => models.cardIfLoaded(id),
-      state: (id) => models.stateFor(id, controller.size),
-      offered: (id, size) => {
-        if (models.publishesAny === null) return true;
-        const card = models.cardIfLoaded(id);
-        return models.gallery.includes(id) && id !== models.mainIdFor(size) && (card === null || supportsSize(card, size));
-      },
-    };
+  /** Whether a seat may keep a model other than the main one on a board of `size`: one that is published and plays that size (a card not read yet cannot say no). */
+  const offered = (id: string, size: number): boolean => {
+    if (models.publishesAny === null) return true;
+    const card = models.cardIfLoaded(id);
+    return models.published.includes(id) && id !== models.mainIdFor(size) && (card === null || supportsSize(card, size));
   };
-  /** The "About the bots" card draws the network once, the one that plays 9 × 9 (or the board on the page when none does). */
-  let architectureAsked = false;
-  const askForArchitecture = (): void => {
-    const main = models.mainIdFor(9) ?? models.mainIdFor(controller.size);
-    if (architectureAsked || main === null) return;
-    architectureAsked = true;
-    void showArchitecture(network.env, main);
-  };
+  /** The network entries of the seat pickers for the board on the page. */
+  const networksNow = (): NetworkChoice[] =>
+    networkChoices({ mainId: models.mainIdFor(controller.size), published: models.published, card: (id) => models.cardIfLoaded(id), size: controller.size, cardFailed: (id) => cardsFailed.has(id) });
+  /** A sentence about a seat that lost its network, shown in the status line while the game it was said for is on the board. */
+  let fallbackNote: { readonly text: string; readonly hash: string } | null = null;
   /** False once the model index is read and publishes no network at any size; true while that is not known yet. */
   const networkPublished = (): boolean => models.publishesAny !== false;
   /** Which game controls can be used now, and whether the evaluation is shown. */
@@ -244,7 +237,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   /** A person may move: it is a person's turn, and the position on the board is the latest. */
   const canPlay = (): boolean => controller.humanToMove && !analysis.viewingPast;
 
-  const seatContext = (): SeatContext => ({ networkOff: modelState().status === "unavailable", models: modelsView() });
+  const seatContext = (): SeatContext => ({ networks: networksNow(), offered });
   /** A change to one seat's controls reaches the game at once; the board size alone waits for New game. */
   const seatEdited = (side: Side) => (announcement: string): void => {
     seatsChosen = true;
@@ -254,13 +247,10 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     setSeatPlayers(controller, { ...controller.players, [side]: controls[side].player }, syncSeatModels);
     keep(keptAfterSeat(kept, side, controls[side].player));
     render();
-    if (hadHuman !== controller.hasHuman) announce(controller.hasHuman ? `${announcement} Undo and How to move are on; Start, Step and Speed are off.` : "Both players are bots: press Start to watch.");
+    if (hadHuman !== controller.hasHuman) announce(controller.hasHuman ? `${announcement} Undo is on; Start, Step and Speed are off.` : "Both players are bots: press Start to watch.");
     else announce(announcement);
   };
-  const retryModel = (id: string): void => {
-    seatModels.retry(id);
-  };
-  const controls = { p1: new SeatControls("p1", seatContext, seatEdited("p1"), retryModel), p2: new SeatControls("p2", seatContext, seatEdited("p2"), retryModel) };
+  const controls = { p1: new SeatControls("p1", seatContext, seatEdited("p1")), p2: new SeatControls("p2", seatContext, seatEdited("p2")) };
   const chosenPlayers = (): Players => ({ p1: controls.p1.player, p2: controls.p2.player });
   const showPlayers = (players: Players): void => {
     for (const side of SIDES) controls[side].set(players[side]);
@@ -293,25 +283,40 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     }
     if (state.status !== announcedModel) {
       announcedModel = state.status;
-      if (state.status === "downloading") announce("Downloading the network for Strong and Max.");
+      if (state.status === "downloading") announce("Downloading the network.");
       else if (state.status === "ready" || state.status === "failed") announce(describeNetwork(state, controller.size).line);
     }
     controller.setNetworkReady(state.status === "ready");
     askForCards();
-    askForArchitecture();
     reconcileModels();
     syncSeatModels();
     analysis.update();
   }
 
-  /** A seat whose model the board does not offer (its card was read after it was picked, or the board changed) plays the main bot, said aloud. */
+  /**
+   * A seat whose model the board does not offer (its card was read after it was picked, or the board changed) plays
+   * the main network, said in the status line and aloud; a seat that names the main network by its id (a link) is it.
+   */
   function reconcileModels(): void {
-    const { players, dropped } = dropUnplayable(controller.players, modelsView().offered, controller.size);
-    const sentence = droppedSentence(dropped, controller.size, modelName);
-    if (sentence === null) return;
-    for (const { side } of dropped) controls[side].set(players[side]);
+    const mainId = models.mainIdFor(controller.size);
+    const { players, dropped } = dropUnplayable(controller.players, offered, controller.size, mainId);
+    if (samePlayer(players.p1, controller.players.p1) && samePlayer(players.p2, controller.players.p2)) return;
+    for (const side of SIDES) controls[side].set(players[side]);
     setSeatPlayers(controller, players, syncSeatModels);
+    tellFallback(droppedSentence(dropped, controller.size, modelName, mainName(mainId)));
+  }
+
+  /** The network that plays a seat that names none, in words. */
+  function mainName(mainId: string | null): string {
+    return mainId === null ? "the main network" : modelName(mainId);
+  }
+
+  /** Says that a seat lost its network, in the status line until the game changes, and aloud. */
+  function tellFallback(sentence: string | null): void {
+    if (sentence === null) return;
+    fallbackNote = { text: sentence, hash: controller.hash };
     announce(sentence);
+    render();
   }
 
   /** Loads the gallery models the seats hold and frees those no seat holds; tells the controller which are ready. */
@@ -328,7 +333,11 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     drawViewing(controller, analysis);
     const waitingModel = controller.waitingModel;
     const text = statusText(controller, networkShort(waitingModel), waitingModel === null ? undefined : modelName(waitingModel));
-    if (statusLine.textContent !== text) statusLine.textContent = text;
+    // A seat that lost its network says so first, until the game changes.
+    if (fallbackNote !== null && fallbackNote.hash !== controller.hash) fallbackNote = null;
+    const shown = fallbackNote === null ? text : `${fallbackNote.text} ${text}`;
+    if (statusLine.textContent !== shown) statusLine.textContent = shown;
+    setHelp(statusLine, shown);
     // Two bots playing on change the line with every move; keep it quiet, also after the end, and say the end of the game once through #live.
     statusLine.setAttribute("aria-live", statusIsMuted(controller) || quietStatus ? "off" : "polite");
     const result = controller.result;
@@ -357,8 +366,8 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     movesView.draw(controller, analysis);
     evalView.draw(controller, analysis, evalVisible(), analysisToggle.checked, tooltips);
     drawAnalysis(controller, analysis, analysisOpen(), announce);
-    drawNetwork(modelState(), controller.size);
-    syncAddress(addressOf(controller.hash, controller.players));
+    drawNetwork(modelState(), controller.size, failedSeatModels().length > 0);
+    syncAddress(addressOf(controller.hash, controller.players, models.mainIdFor(controller.size)));
   }
 
   /** The cell or groove under the pointer. */
@@ -474,12 +483,11 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     // Before the game starts, so a bot that moves first does not search with another size's network.
     controller.setNetworkReady(models.state(size).status === "ready");
     const chosen: Players = { p1: controls.p1.playerFor(size), p2: controls.p2.playerFor(size) };
-    // A model that does not play the new board (an fc model off its size) gives way to the main bot, said once for both seats.
-    const { dropped } = dropUnplayable(chosenPlayers(), modelsView().offered, size);
-    const sentence = droppedSentence(dropped, size, modelName);
-    if (sentence !== null) announce(sentence);
+    // A model that does not play the new board (an fc model off its size) gives way to the board's main network, said once for both seats.
+    const { dropped } = dropUnplayable(chosenPlayers(), offered, size, models.mainIdFor(size));
     for (const { side } of dropped) controls[side].set(chosen[side]);
     controller.newGame(size, chosen);
+    tellFallback(droppedSentence(dropped, size, modelName, mainName(models.mainIdFor(size))));
     networkChanged();
     void models.select(controller.size);
   }
@@ -518,7 +526,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     } catch {
       announce("That link could not be opened, so it was ignored.");
       networkChanged();
-      syncAddress(addressOf(controller.hash, controller.players));
+      syncAddress(addressOf(controller.hash, controller.players, models.mainIdFor(controller.size)));
       return false;
     }
   }
@@ -578,12 +586,15 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   onPress(element("step-prev", HTMLButtonElement), () => analysis.step(-1));
   onPress(element("step-next", HTMLButtonElement), () => analysis.step(1));
   onPress(element("step-last", HTMLButtonElement), () => analysis.goTo(controller.moves.length));
-  networkRetry.addEventListener("click", () => void models.retry(controller.size));
+  networkRetry.addEventListener("click", () => {
+    void models.retry(controller.size);
+    for (const id of failedSeatModels()) seatModels.retry(id);
+  });
   element("copy", HTMLButtonElement).addEventListener("click", () => {
     copyLink(announce);
   });
   window.addEventListener("hashchange", () => {
-    if (!isOwnAddress(location.hash, controller.hash, controller.players)) openHash();
+    if (!isOwnAddress(location.hash, controller.hash, controller.players, models.mainIdFor(controller.size))) openHash();
   });
 
   // Without a link the page starts from the setup the person last chose here, if any, the person moving first; a link wins.
