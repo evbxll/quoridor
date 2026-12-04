@@ -104,9 +104,9 @@
               </div>
             </div>
             <div id="auto" class="row auto" role="group" aria-label="Automatic games">
-              <label class="check" data-help="Starts the next game by itself when one ends, up to 100 games: handy for watching bots play many games."><input id="auto-on" type="checkbox" checked /> Auto-play</label>
+              <label class="check" data-help="Starts the next game by itself when one ends, up to {autoGames} games: handy for watching bots play many games."><input id="auto-on" type="checkbox" checked /> Auto-play</label>
               <label class="check" data-help="The players change sides after every game. Player 1 moves first, which is an advantage, so alternating keeps a series fair."><input id="auto-swap" type="checkbox" checked /> Alternate sides</label>
-              <label class="check" data-help="Each game starts with 4 random pawn moves, so two bots don't replay the same game every time."><input id="auto-opening" type="checkbox" checked /> Varied openings</label>
+              <label class="check" data-help="Each game starts with {openingMoves} random pawn moves, so two bots don't replay the same game every time."><input id="auto-opening" type="checkbox" checked /> Varied openings</label>
               <span id="auto-line" class="auto-line"></span>
               <button id="auto-cancel" type="button" aria-describedby="auto-line" data-help="Stops auto-play before the next game starts.">Cancel</button>
             </div>
@@ -122,7 +122,7 @@
                   <span id="walls-p1" class="walls"></span>
                 </div>
                 <select id="player-p1" class="player"></select>
-                <div id="strength-p1" class="segmented strength" role="radiogroup" aria-label="Player 1 strength" data-help="How hard a network player searches: Fast looks at 32 positions a move, Strong at 200, slower but stronger.">
+                <div id="strength-p1" class="segmented strength" role="radiogroup" aria-label="Player 1 strength" data-help="How hard a network player searches: Fast looks at {fast} positions a move, Strong at {strong}, slower but stronger.">
                   <label><input type="radio" name="strength-p1" value="fast" checked />Fast</label>
                   <label><input type="radio" name="strength-p1" value="strong" />Strong</label>
                 </div>
@@ -138,7 +138,7 @@
                   <span id="walls-p2" class="walls"></span>
                 </div>
                 <select id="player-p2" class="player"></select>
-                <div id="strength-p2" class="segmented strength" role="radiogroup" aria-label="Player 2 strength" data-help="How hard a network player searches: Fast looks at 32 positions a move, Strong at 200, slower but stronger.">
+                <div id="strength-p2" class="segmented strength" role="radiogroup" aria-label="Player 2 strength" data-help="How hard a network player searches: Fast looks at {fast} positions a move, Strong at {strong}, slower but stronger.">
                   <label><input type="radio" name="strength-p2" value="fast" checked />Fast</label>
                   <label><input type="radio" name="strength-p2" value="strong" />Strong</label>
                 </div>
@@ -163,7 +163,7 @@
               <p id="moves-empty" class="hint moves-empty">No moves yet.</p>
             </div>
             <div id="analysis-box" class="analysis-box" hidden>
-              <h3 data-help="The network's share of a 32-position search for each move: the more, the better it rates the move.">Best moves</h3>
+              <h3 data-help="The network's share of a {analysis}-position search for each move: the more, the better it rates the move.">Best moves</h3>
               <ol id="analysis-lines" class="lines" aria-label="Best moves"></ol>
               <p id="analysis-note" class="hint"></p>
             </div>
@@ -185,7 +185,7 @@
       <div class="more">
         <section id="games" class="card games" aria-labelledby="games-title">
           <h2 id="games-title">Games</h2>
-          <p class="hint" data-help="Per board size. Under about 20 games, differences are noise. Games with the same player on both sides, or with a seat changed part-way, are listed but not counted. The last 200 games are kept.">Score = wins + ½ draws.</p>
+          <p class="hint" data-help="Per board size. Under about 20 games, differences are noise. Games with the same player on both sides, or with a seat changed part-way, are listed but not counted. The last {keptGames} games are kept.">Score = wins + ½ draws.</p>
           <!-- A fixed height whatever the number of games: the tally and the rows scroll inside it, so nothing around the card moves as games finish. -->
           <div class="games-body">
             <p id="games-empty" class="hint games-empty">No games yet.</p>

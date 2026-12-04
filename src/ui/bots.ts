@@ -118,8 +118,8 @@ export function snapToPreset(bot: Bot): Preset {
   return own.reduce((best, preset) => (distance(preset) < distance(best) ? preset : best), own[0]!);
 }
 
-/** What a bot does, in one short line for the seat picker's blurb: "Shortest-path search, 100 positions a move". */
+/** What a bot does, in one short line for the seat picker's blurb: "Searches 100 positions a move by shortest paths"; the network names itself before it. */
 export function botDescription(bot: Bot): string {
-  const how = bot.engine === "network" ? "Neural network search" : "Shortest-path search";
-  return `${how}, ${bot.simulations} positions a move${bot.vary ? ", picked loosely" : ""}`;
+  const how = bot.engine === "network" ? "" : " by shortest paths";
+  return `Searches ${bot.simulations} positions a move${how}${bot.vary ? ", picking loosely" : ""}`;
 }

@@ -75,7 +75,7 @@ export class SeatControls {
     if (this.choice.value !== shown) this.choice.value = shown;
     const network = seat !== HUMAN && seat.engine === "network";
     const entry = networks.find((candidate) => networkChoice(candidate.value) === chosen);
-    const what = seat === HUMAN ? HUMAN_HELP : network ? `${entry?.label ?? NETWORK_NAME}: ${botDescription(seat).toLowerCase()}.` : `${botDescription(seat)}.`;
+    const what = seat === HUMAN ? HUMAN_HELP : network ? `${entry?.label ?? NETWORK_NAME}: ${botDescription(seat).toLowerCase()} with this network.` : `${botDescription(seat)}.`;
     const unavailable = networks.filter((candidate) => candidate.reason !== null).map((candidate) => `${candidate.label}: ${candidate.reason}.`);
     setHelp(this.choice, [what, ...unavailable].join(" "));
     for (const radio of this.strength.querySelectorAll("input")) {

@@ -36,10 +36,10 @@ describe("presets", () => {
 
   it("each have a one-line description for the seat picker's blurb, in positions a move, with no rating in it", () => {
     expect(PRESETS.map(botDescription)).toEqual([
-      "Shortest-path search, 5 positions a move, picked loosely",
-      "Shortest-path search, 100 positions a move",
-      "Neural network search, 32 positions a move",
-      "Neural network search, 200 positions a move",
+      "Searches 5 positions a move by shortest paths, picking loosely",
+      "Searches 100 positions a move by shortest paths",
+      "Searches 32 positions a move",
+      "Searches 200 positions a move",
     ]);
     for (const preset of PRESETS) expect(botDescription(preset)).not.toMatch(/elo|rating|ladder/i);
   });
