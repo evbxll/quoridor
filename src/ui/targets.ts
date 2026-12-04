@@ -45,7 +45,7 @@ export function describeTarget(state: GameState, target: GlobalAction): string {
   if (target.kind === "move") {
     const name = squareName(target.row, target.col, state.size);
     for (const player of [0, 1] as const) {
-      if (state.row(player) === target.row && state.col(player) === target.col) return `${name}, player ${player + 1}'s pawn`;
+      if (state.row(player) === target.row && state.col(player) === target.col) return `${name}, Player ${player + 1}'s pawn`;
     }
     return `${name}, ${legal ? "legal pawn move" : "not a legal pawn move"}`;
   }

@@ -1,3 +1,5 @@
+import { setHelp } from "./tooltip";
+
 /** The two looks of the page. With no choice made the page follows the system's colour scheme. */
 export type Theme = "light" | "dark";
 
@@ -91,7 +93,9 @@ export function startTheme(button: HTMLButtonElement, doc: Document, win: Window
     render: (theme) => {
       const label = toggleLabel(theme);
       button.setAttribute("aria-label", label);
-      button.title = label;
+      // The blurb repeats the label for the pointer only: the label already names the button to a screen reader.
+      setHelp(button, label);
+      button.removeAttribute("aria-describedby");
       // A sun offers the light theme and shows in the dark one; a moon offers the dark theme.
       icons.sun?.toggleAttribute("hidden", theme !== "dark");
       icons.moon?.toggleAttribute("hidden", theme !== "light");

@@ -100,7 +100,7 @@ button {
   background: var(--card);
   border: 1px solid var(--muted);
   border-radius: 8px;
-  padding: 6px 14px;
+  height: 32px; padding: 0 14px; /* one height for every control: buttons, selects and the segmented controls */
   cursor: pointer;
 }
 button:hover:not(:disabled):not([aria-disabled="true"]) { border-color: var(--text); }
@@ -109,13 +109,13 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 /* A finished game of two bots: Start cannot be used and says "Game over" (or that the next game is starting), at full contrast. */
 button.primary.run.blocked { opacity: 1; background: var(--card); border-color: var(--muted); color: var(--muted); }
 button.pending { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); }
-button.quiet { background: none; border-color: transparent; color: var(--muted); padding: 4px 8px; }
+button.quiet { background: none; border-color: transparent; color: var(--muted); padding: 0 8px; }
 button.quiet:hover { color: var(--text); text-decoration: underline; }
 select {
   background: var(--card);
   border: 1px solid var(--muted);
   border-radius: 8px;
-  padding: 6px 8px;
+  height: 32px; padding: 0 8px;
 }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
@@ -128,11 +128,11 @@ select {
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 .topbar {
+  position: relative;
   display: flex; align-items: center; justify-content: space-between;
   max-width: 1440px; margin: 0 auto; padding: 12px 24px 4px;
 }
 .topbar h1 { margin: 0; font-size: 1.1875rem; font-weight: 650; letter-spacing: .01em; }
-.topbar { position: relative; }
 .topbar-end { display: flex; align-items: center; gap: 8px; min-height: 36px; }
 
 /* One column by default (phones, upright tablets): the board, its controls right under it, then the players and moves,
@@ -185,16 +185,18 @@ select {
 .game label.check:has(input:disabled) { color: var(--muted); }
 /* Speed: one segmented control, a radio group (the arrow keys move the choice); the chosen speed is filled. */
 .segmented { display: inline-flex; border: 1px solid var(--muted); border-radius: 8px; overflow: hidden; }
-.segmented label { position: relative; display: grid; place-items: center; min-height: 32px; padding: 0 10px; font-size: 0.875rem; cursor: pointer; }
+.segmented label { position: relative; display: grid; place-items: center; height: 30px; padding: 0 10px; font-size: 0.875rem; cursor: pointer; }
 .segmented label + label { border-left: 1px solid var(--muted); }
 .segmented input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
 .segmented label:has(input:checked) { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .segmented:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; overflow: visible; }
 .segmented:has(input:disabled) { opacity: .5; border-style: dashed; }
 .segmented label:has(input:disabled) { cursor: default; }
-/* The countdown line takes the room left on Speed's line and never wraps, so the card's height does not change when it fills. */
+/* The countdown line takes the room left on the auto-play row and never wraps, so the card's height does not change when it fills. */
 .auto-line { flex: 1 1 0; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.game .auto button { padding: 4px 10px; }
+.game .auto button { padding: 0 10px; }
+/* Copy game link says "Copied" for a moment at the same width. */
+#copy { min-width: 9.5em; }
 .game .auto { min-height: 28px; gap: 0 16px; }
 /* The View menu's choices open in a popover out of the page's flow, upward over the board, so opening it moves nothing and it never runs off the bottom of the window. */
 .view { position: relative; }
@@ -210,11 +212,8 @@ select {
 .view-pop label:has(input:disabled) { color: var(--muted); }
 
 .side { container: side / inline-size; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-/* The games and the notes on the bots share the page's full width under the game: side by side when there is room, the games wider. */
-.more { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
-/* The games take at least the width their table needs (760px inside the card); the notes go beside them only when there is room for both. */
-.more > .games { flex: 3 1 794px; min-width: 0; }
-.more > .about { flex: 2 1 400px; min-width: 0; }
+/* The games, then the notes on the bots, each across the page's full width under the game, so a network's tab has room for its drawing beside its words. */
+.more { display: flex; flex-direction: column; gap: 12px; }
 
 /* A wide window: the board on the left; the controls, the players and the moves beside it, the moves filling the column
    down to the board's foot; the games and notes under both. The left column is as wide as the board, which is sized from
@@ -267,15 +266,13 @@ select {
 .eval.empty .eval-track { background: var(--surface); }
 .eval.empty .eval-fill { display: none; }
 .eval-ticks { position: relative; width: 17px; }
+/* A bot's marker: a 16px arrow (drawn by ::before, with the hover blurbs below) in a 24px hit area. */
 .tick {
-  position: absolute; right: 1px; width: 16px; height: 16px; transform: translateY(50%); transition: bottom .3s;
-  display: flex; align-items: center; justify-content: center; padding-right: 3px;
+  position: absolute; right: -3px; width: 24px; height: 24px; transform: translateY(50%); transition: bottom .3s;
+  display: flex; align-items: center; justify-content: center; padding: 0 7px 0 4px; cursor: help;
   font-size: 11px; font-weight: 800; color: var(--pawn-text);
-  clip-path: polygon(0 0, 65% 0, 100% 50%, 65% 100%, 0 100%); /* points at the bar */
 }
-.eval-ticks.right .tick { right: auto; left: 1px; padding: 0 0 0 3px; clip-path: polygon(35% 0, 100% 0, 100% 100%, 35% 100%, 0 50%); }
-.tick.p1 { background: var(--p1); }
-.tick.p2 { background: var(--p2); }
+.eval-ticks.right .tick { right: auto; left: -3px; padding: 0 4px 0 7px; }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
 .card h2 { margin: 0 0 8px; font-size: 0.875rem; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
@@ -309,11 +306,11 @@ select {
 .check input { width: 18px; height: 18px; margin: 0; }
 .walls { flex: none; min-width: 6.2em; text-align: right; color: var(--muted); font-size: 0.875rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .walls b { color: var(--text); font-size: 0.9375rem; }
-.swap { align-self: center; font-size: 0.875rem; margin: -2px 0; }
+.swap { align-self: center; font-size: 0.875rem; margin: -2px 0; white-space: nowrap; }
 /* A wide column: the two seats side by side, player 1 on the left, Swap sides between them, so the moves come up beside the board. */
 @container side (min-width: 600px) {
   .players { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 4px; }
-  .swap { max-width: 6.5em; margin: 12px 0 0; }
+  .swap { margin: 12px 0 0; }
   /* The disc moves into the heading's line, so a seat's controls and notes get the seat's full width. */
   .seat { display: block; position: relative; padding: 10px; }
   .disc { position: absolute; left: 10px; top: 8px; }
@@ -334,7 +331,7 @@ select {
 .moves li { display: grid; grid-template-columns: 2.4em 1fr 1fr; counter-increment: turn; padding: 1px 0; }
 .moves li::before { content: counter(turn) "."; color: var(--muted); }
 .moves li > * { justify-self: start; }
-.moves li button { border: none; background: none; padding: 0 6px; margin-left: -6px; border-radius: 6px; min-height: 24px; min-width: 28px; }
+.moves li button { border: none; background: none; padding: 0 6px; margin-left: -6px; border-radius: 6px; height: auto; min-height: 24px; min-width: 28px; }
 .moves .latest { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
 /* The Games card keeps one height whatever the number of games: the tally and the rows scroll inside it, so nothing around it moves.
@@ -361,26 +358,24 @@ select {
 }
 .games-ask { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 64px; font-size: 0.875rem; font-weight: 600; }
 .games-ask.off { visibility: hidden; }
-.games-ask button { min-height: 28px; }
-.games-foot { flex: none; justify-content: space-between; flex-wrap: wrap; }
-.games-foot button { min-height: 28px; white-space: nowrap; }
+.games-foot { flex: none; justify-content: flex-end; }
+/* Clear history keeps one size armed or not: a fixed width for either text, and an inset ring instead of a wider border. */
+.games-foot button { min-width: 10em; white-space: nowrap; }
 .games-more { align-self: start; }
-.games-foot button.armed { color: var(--text); border: 2px solid var(--text); font-weight: 650; }
+.games-foot button.armed { color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
 
-details.card > summary { cursor: pointer; font-weight: 650; padding: 2px 0; }
+/* A disclosure card's summary is its title, in the cards' heading style. */
+details.card > summary { cursor: pointer; padding: 2px 0; font-size: 0.875rem; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 details.card[open] > summary { margin-bottom: 10px; }
 details.card > :not(summary) + * { margin-top: 10px; }
 
 /* Moves and analysis in one card: the move list is the history navigator, the suggestions sit below it. */
-.review-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.review-head h2 { margin: 0; }
 .review-nav { display: flex; justify-content: space-between; align-items: center; min-height: 36px; }
 button.icon { width: 36px; height: 32px; padding: 0; display: grid; place-items: center; }
 button.icon svg { width: 16px; height: 16px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 button.theme-toggle svg { width: 20px; height: 20px; stroke-linecap: round; }
 .viewing { margin: 6px 0 8px; padding: 3px 8px; height: 2em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 8px; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .viewing.past { background: var(--surface); box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
-.review-nav .quiet.live { visibility: hidden; }
 .analysis-box { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 .analysis-box h3 { margin: 0 0 6px; font-size: 0.875rem; font-weight: 650; }
 .analysis-box h3 .hint { font-weight: 400; }
@@ -474,9 +469,6 @@ button.theme-toggle svg { width: 20px; height: 20px; stroke-linecap: round; }
 }
 /* The markers keep their 16px look; a 24px box around each is the hit area. */
 .eval-main[data-tip], .eval-end[data-tip] { cursor: help; }
-.tick, .tick.p1, .tick.p2 { background: none; }
-.tick { width: 24px; height: 24px; right: -3px; padding: 0 7px 0 4px; clip-path: none; cursor: help; }
-.eval-ticks.right .tick { right: auto; left: -3px; padding: 0 4px 0 7px; clip-path: none; }
 .tick::before { content: ""; position: absolute; inset: 4px; z-index: -1; background: var(--p1); clip-path: polygon(0 0, 65% 0, 100% 50%, 65% 100%, 0 100%); }
 .tick.p2::before { background: var(--p2); }
 .eval-ticks.right .tick::before { clip-path: polygon(35% 0, 100% 0, 100% 100%, 35% 100%, 0 50%); }
@@ -485,9 +477,10 @@ button.theme-toggle svg { width: 20px; height: 20px; stroke-linecap: round; }
    drawn top to bottom from its arch.json, and its size. The chosen tab is underlined in the accent colour. */
 .about p { margin: 0 0 8px; font-size: 0.875rem; max-width: 75ch; }
 .about h3 { margin: 12px 0 4px; font-size: 0.875rem; font-weight: 650; }
-.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
-.tabs [role="tab"] { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 6px 10px; font-size: 0.875rem; color: var(--muted); }
-.tabs [role="tab"][aria-selected="true"] { color: var(--text); font-weight: 650; border-bottom-color: var(--accent); }
+/* The tab row keeps one line: with more tabs than room it scrolls sideways instead of growing. */
+.tabs { display: flex; flex-wrap: nowrap; gap: 4px; height: 36px; overflow-x: auto; overflow-y: hidden; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+.tabs [role="tab"] { flex: none; border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 0 10px; font-size: 0.875rem; color: var(--muted); white-space: nowrap; }
+.tabs [role="tab"][aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
 .tabs [role="tab"]:hover { color: var(--text); }
 /* Every tab's panel has one height, so choosing a tab moves nothing on the page: a longer one scrolls inside. On a wide card the drawing goes beside the words. */
 .about { container-type: inline-size; }

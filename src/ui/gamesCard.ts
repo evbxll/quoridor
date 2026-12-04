@@ -1,5 +1,6 @@
 import { recordHash } from "./address";
-import { element } from "./dom";
+import { element, onPress, setEnabled } from "./dom";
+import { drawHelp } from "./tooltip";
 import { OpenConfirm } from "./confirmOpen";
 import { modelName } from "./bots";
 import { type GameHistory, type GameRecord, resultText, seatNames } from "./history";
@@ -92,7 +93,7 @@ export class GamesCard {
     this.ask.addEventListener("focusout", (event) => {
       if (!(event.relatedTarget instanceof Node && this.ask.contains(event.relatedTarget))) this.confirm.cancel();
     });
-    this.more.addEventListener("click", () => {
+    onPress(this.more, () => {
       this.showAll = !this.showAll;
       this.draw();
     });
@@ -140,9 +141,11 @@ export class GamesCard {
         return row;
       }),
     );
-    this.more.hidden = games.length <= LATEST;
+    // Always there, greyed out while every game is listed anyway.
+    setEnabled(this.more, games.length > LATEST);
+    drawHelp(this.more, games.length > LATEST ? "" : `${LATEST} games or fewer: all are listed`);
     this.more.setAttribute("aria-expanded", String(this.showAll));
-    this.more.textContent = this.showAll ? `Show the latest ${LATEST} only` : `Show all ${games.length} games`;
+    this.more.textContent = this.showAll ? `Show the latest ${LATEST} only` : games.length > LATEST ? `Show all ${games.length} games` : "Show all games";
   }
 
   /** Hands the game to the page to put on the board, and lets the keyboard go to the page. */
@@ -184,7 +187,7 @@ export class GamesCard {
     this.armed = on;
     if (this.disarm !== null) clearTimeout(this.disarm);
     this.disarm = on ? setTimeout(() => this.setArmed(false), ARMED_MS) : null;
-    this.clearButton.textContent = on ? "Press again to clear" : "Clear history";
+    this.clearButton.textContent = on ? "Confirm clear" : "Clear history";
     this.clearButton.classList.toggle("armed", on);
   }
 }

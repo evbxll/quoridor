@@ -20,7 +20,7 @@ export function searchThreads(isolated: boolean, hardwareConcurrency: number): n
 }
 
 /**
- * Describes the isolation state for the placeholder page.
+ * Describes the isolation state for the network popover.
  *
  * @param isolated Whether `crossOriginIsolated` is true.
  * @param threads The thread count from {@link searchThreads}.

@@ -228,13 +228,13 @@ describe("createOrtNetwork against a card", () => {
 
   it("checks a fixed board size against the card, and refuses another size when playing", async () => {
     await expect(createOrtNetwork(recording([1, 6, 7, 7]).runtime, new Uint8Array(), { threads: 1 }, { planes: 6, fixedSize: 9 })).rejects.toThrow(
-      "fixed to 7x7 boards; its card says 9x9",
+      "fixed to 7 × 7 boards; its card says 9 × 9",
     );
     expect(() => checkInputShape([1, 6, 9, 9], { planes: 6, fixedSize: 9 })).not.toThrow();
     expect(() => checkInputShape([1, 6, "h", "w"], { planes: 6, fixedSize: 9 })).not.toThrow();
     expect(() => checkInputShape([1, 6, 9, 9], { planes: 6, fixedSize: null })).not.toThrow();
     const network = await createOrtNetwork(recording([1, 6, 9, 9]).runtime, new Uint8Array(), { threads: 1 }, { planes: 6, fixedSize: 9 });
-    await expect(network.infer(new Float32Array(300), 7)).rejects.toThrow("plays 9x9 only, not 7x7");
+    await expect(network.infer(new Float32Array(300), 7)).rejects.toThrow("plays 9 × 9 only, not 7 × 7");
   });
 
   it("evaluates with the network's own plane count", async () => {

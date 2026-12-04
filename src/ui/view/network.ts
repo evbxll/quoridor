@@ -1,7 +1,7 @@
 import type { ModelState } from "../../model/manager";
-import { element } from "../dom";
+import { element, setEnabled } from "../dom";
 import { describeNetwork } from "../networkText";
-import { setHelp } from "../tooltip";
+import { drawHelp, setHelp } from "../tooltip";
 
 /** Draws where the network stands: the chip in the top bar and its popover, with the download progress and the retry button, shown also when a seat's own network failed (`seatFailed`). */
 export function drawNetwork(state: ModelState, size: number, seatFailed: boolean): void {
@@ -23,6 +23,7 @@ export function drawNetwork(state: ModelState, size: number, seatFailed: boolean
     }
   } else networkProgress.hidden = true;
   const failed = state.status === "failed" || seatFailed;
-  if (!failed && document.activeElement === networkRetry) element("network-summary", HTMLElement).focus();
-  networkRetry.hidden = !failed;
+  // Always in the popover, greyed out while nothing failed.
+  setEnabled(networkRetry, failed);
+  drawHelp(networkRetry, failed ? "" : "Nothing to retry");
 }

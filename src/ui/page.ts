@@ -46,9 +46,9 @@ export interface NetworkSource {
 }
 
 const SIDES = ["p1", "p2"] as const;
-/** The seats a link that names none of them, or not well, falls back to: a person against Strong, the network at 32 searches. */
+/** The seats a link that names none of them, or not well, falls back to: a person against the main network at Fast. */
 const DEFAULT_PLAYERS: Players = { p1: HUMAN, p2: botOf("fast") };
-const describePlayer = (player: Player): string => (player === HUMAN ? "a person" : botLabel(player));
+const describePlayer = (player: Player): string => (player === HUMAN ? "Human" : botLabel(player));
 /** The page may be about to reload once: it is not cross-origin isolated yet, and the service worker that makes it so reloads it. */
 const reloadPending = (): boolean => !window.crossOriginIsolated && "serviceWorker" in navigator;
 
@@ -148,17 +148,27 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   });
   /** The seats' own models whose download failed: the top bar's Retry download tries them again with the main network. */
   const failedSeatModels = (): string[] => seatModelIds().filter((id) => models.stateFor(id, controller.size).status === "failed");
+  /** A model state whose message names models by name, never by id (the loader and the worker name them by id). */
+  const plain = (state: ModelState): ModelState => {
+    if (!("message" in state) || state.message === undefined) return state;
+    const message = models.published.reduce((text, id) => text.replaceAll(id, modelName(id)), state.message);
+    return { ...state, message } as ModelState;
+  };
   const modelStatusSaid = (id: string, state: ModelState): void => {
     const title = modelName(id);
-    // The loader's messages name the model by its id, which is never said.
-    const why = state.status === "failed" || state.status === "unavailable" ? (state.message ?? "").replaceAll(id, "this network") : "";
+    const shown = plain(state);
+    const why = shown.status === "failed" || shown.status === "unavailable" ? (shown.message ?? "") : "";
     announce(state.status === "ready" ? `${title} is ready.` : `${title} could not be loaded. ${why}`.trim());
   };
   const seatModels = new SeatModels(models, modelStatusSaid);
   /** Every published model's card is read once: its name labels the seat pickers, summaries and blurbs, and it fills its tab in "About the bots". */
   const cardsAsked = new Set<string>();
   const cardsFailed = new Set<string>();
-  const about = new AboutTabs(network.env);
+  const about = new AboutTabs(network.env, (id) => {
+    cardsAsked.delete(id);
+    cardsFailed.delete(id);
+    askForCards();
+  });
   const askForCards = (): void => {
     for (const id of models.published) {
       if (cardsAsked.has(id)) continue;
@@ -166,7 +176,6 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
       models.card(id).then(
         (card) => {
           setModelLabel(id, card.displayName);
-          about.show(models.published.flatMap((published) => models.cardIfLoaded(published) ?? []));
           reconcileModels();
           render();
         },
@@ -186,8 +195,8 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   /** The network entries of the seat pickers for the board on the page. */
   const networksNow = (): NetworkChoice[] =>
     networkChoices({ mainId: models.mainIdFor(controller.size), published: models.published, card: (id) => models.cardIfLoaded(id), size: controller.size, cardFailed: (id) => cardsFailed.has(id) });
-  /** A sentence about a seat that lost its network, shown in the status line while the game it was said for is on the board. */
-  let fallbackNote: { readonly text: string; readonly hash: string } | null = null;
+  /** A sentence for the viewer (a seat that lost its network, a link that could not be read, a board size waiting for New game), shown in the status line while the game it was said for is on the board. */
+  let notice: { readonly text: string; readonly hash: string } | null = null;
   /** False once the model index is read and publishes no network at any size; true while that is not known yet. */
   const networkPublished = (): boolean => models.publishesAny !== false;
   /** Which game controls can be used now, and whether the evaluation is shown. */
@@ -295,7 +304,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     if (state.status !== announcedModel) {
       announcedModel = state.status;
       if (state.status === "downloading") announce("Downloading the network.");
-      else if (state.status === "ready" || state.status === "failed") announce(describeNetwork(state, controller.size).line);
+      else if (state.status === "ready" || state.status === "failed") announce(describeNetwork(plain(state), controller.size).line);
     }
     controller.setNetworkReady(state.status === "ready");
     askForCards();
@@ -316,13 +325,14 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     const players = { p1: seatFor(before.p1, controller.size, networks), p2: seatFor(before.p2, controller.size, networks) };
     if (samePlayer(players.p1, before.p1) && samePlayer(players.p2, before.p2)) return;
     setSeatPlayers(controller, players, syncSeatModels);
-    if (!silent) tellFallback(fallbackSentence(before, players, controller.size, modelName, models.mainIdFor(controller.size)));
+    if (!silent) tell(fallbackSentence(before, players, controller.size, modelName, models.mainIdFor(controller.size)));
   }
 
   /** Says that a seat's network does not play the board, in the status line until the game changes, and aloud. */
-  function tellFallback(sentence: string | null): void {
+  /** Says `sentence` in the status line until the game changes, and aloud. */
+  function tell(sentence: string | null): void {
     if (sentence === null) return;
-    fallbackNote = { text: sentence, hash: controller.hash };
+    notice = { text: sentence, hash: controller.hash };
     announce(sentence);
     render();
   }
@@ -333,7 +343,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     controller.setReadyModels(new Set(seatModelIds().filter((id) => models.stateFor(id, controller.size).status === "ready")));
   }
 
-  const networkShort = (id: string | null): string => describeNetwork(id === null ? modelState() : models.stateFor(id, controller.size), controller.size).short;
+  const networkShort = (id: string | null): string => describeNetwork(plain(id === null ? modelState() : models.stateFor(id, controller.size)), controller.size).short;
 
   function render(): void {
     setMainModel(models.mainIdFor(controller.size));
@@ -343,8 +353,8 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     const waitingModel = controller.waitingModel;
     const text = statusText(controller, networkShort(waitingModel), waitingModel === null ? undefined : modelName(waitingModel));
     // A seat that lost its network says so first, until the game changes.
-    if (fallbackNote !== null && fallbackNote.hash !== controller.hash) fallbackNote = null;
-    const shown = fallbackNote === null ? text : `${fallbackNote.text} ${text}`;
+    if (notice !== null && notice.hash !== controller.hash) notice = null;
+    const shown = notice === null ? text : `${notice.text} ${text}`;
     if (statusLine.textContent !== shown) statusLine.textContent = shown;
     setHelp(statusLine, shown);
     // Two bots playing on change the line with every move; keep it quiet, also after the end, and say the end of the game once through #live.
@@ -382,7 +392,8 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     movesView.draw(controller, analysis);
     evalView.draw(controller, analysis, evalVisible(), tooltips);
     drawAnalysis(controller, analysis, analysisOpen(), announce);
-    drawNetwork(modelState(), controller.size, failedSeatModels().length > 0);
+    drawNetwork(plain(modelState()), controller.size, failedSeatModels().length > 0);
+    about.sync(models.published, (id) => models.cardIfLoaded(id), (id) => cardsFailed.has(id));
     syncAddress(addressOf(controller.hash, controller.players, models.mainIdFor(controller.size)));
   }
 
@@ -500,10 +511,10 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     controller.setNetworkReady(models.state(size).status === "ready");
     // A network that does not play the new board (an fc model off its size) gives way there, said once for both seats; the seats keep their choice.
     const played = playedSeats(size);
-    fallbackNote = null;
+    notice = null;
     openedSize = null;
     controller.newGame(size, played);
-    tellFallback(fallbackSentence(chosenPlayers(), played, size, modelName, models.mainIdFor(size)));
+    tell(fallbackSentence(chosenPlayers(), played, size, modelName, models.mainIdFor(size)));
     networkChanged();
     void models.select(controller.size);
   }
@@ -513,7 +524,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     try {
       const game = Game.fromHash(hash);
       // Before anything changes: a link may name a size the engine reads and the site does not offer.
-      if (!isOfferedSize(game.size)) throw new RangeError(`The site has no ${game.size}x${game.size} board`);
+      if (!isOfferedSize(game.size)) throw new RangeError(`The site has no ${game.size} × ${game.size} board`);
       const linked = seatsOf(hash);
       const seats = linked === null ? seatsForOlderLink(game) : seatsForLink(linked, DEFAULT_PLAYERS, game.moves.length);
       autoplay.interrupt();
@@ -533,15 +544,15 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
       networkChanged();
       void models.select(controller.size);
       if (linked !== null && linked.unreadable.length > 0) {
-        const parts = linked.unreadable.map((side) => `player ${side === "p1" ? 1 : 2} plays ${describePlayer(DEFAULT_PLAYERS[side])}`);
+        const parts = linked.unreadable.map((side) => `Player ${side === "p1" ? 1 : 2} is ${describePlayer(DEFAULT_PLAYERS[side])}`);
         const sentence = `Part of the link could not be read, so ${parts.join(" and ")}.`;
-        announce(sentence);
+        tell(sentence);
         // The address is put right at once; if the page is about to reload for cross-origin isolation, the sentence is said again there.
         if (reloadPending()) keepNote(sentence, Date.now());
       }
       return true;
     } catch {
-      announce("That link could not be opened, so it was ignored.");
+      tell("That link could not be opened, so it was ignored.");
       networkChanged();
       syncAddress(addressOf(controller.hash, controller.players, models.mainIdFor(controller.size)));
       return false;
@@ -567,7 +578,7 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
     openedSize = null;
     change({ kind: "size", size: Number(sizeSelect.value) });
     render();
-    announce("Board size chosen. It applies when you press New game.");
+    tell("Board size chosen. It applies when you press New game.");
   });
   element("swap", HTMLButtonElement).addEventListener("click", () => {
     seatsChosen = true;
@@ -615,12 +626,12 @@ export function startPage(port: SearchPort, network: NetworkSource): GameControl
   onPress(element("step-prev", HTMLButtonElement), () => analysis.step(-1));
   onPress(element("step-next", HTMLButtonElement), () => analysis.step(1));
   onPress(element("step-last", HTMLButtonElement), () => analysis.goTo(controller.moves.length));
-  networkRetry.addEventListener("click", () => {
+  onPress(networkRetry, () => {
     void models.retry(controller.size);
     for (const id of failedSeatModels()) seatModels.retry(id);
   });
   element("copy", HTMLButtonElement).addEventListener("click", () => {
-    copyLink(announce);
+    copyLink(announce, element("copy", HTMLButtonElement));
   });
   window.addEventListener("hashchange", () => {
     if (!isOwnAddress(location.hash, controller.hash, controller.players, models.mainIdFor(controller.size))) openHash();

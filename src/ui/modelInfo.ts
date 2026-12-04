@@ -52,12 +52,3 @@ export function networkChoices(input: ChoiceInput): NetworkChoice[] {
     }),
   ];
 }
-
-/** The board sizes a model plays, in words: "Trained on 9 × 9; also plays 5 × 5, 7 × 7, 11 × 11 and 13 × 13." */
-export function playsText(card: ModelCard): string {
-  const others = card.sizes.filter((size) => size !== card.trainedSize).sort((a, b) => a - b).map(board);
-  const trained = `Trained on ${board(card.trainedSize)}`;
-  if (others.length === 0) return `${trained}.`;
-  const list = others.length === 1 ? others[0]! : `${others.slice(0, -1).join(", ")} and ${others.at(-1)}`;
-  return `${trained}; also plays ${list}.`;
-}

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Quoridor</title>
-    <meta name="description" content="Play Quoridor against a bot in your browser, on 5x5 to 13x13 boards, with no server and no account." />
+    <meta name="description" content="Play Quoridor against a bot in your browser, on 5 × 5 to 13 × 13 boards, with no server and no account." />
     <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="data:," />
@@ -28,7 +28,7 @@
           <div class="network-pop">
             <p id="network-text"></p>
             <p id="isolation" class="hint"></p>
-            <button id="network-retry" type="button" hidden>Retry download</button>
+            <button id="network-retry" type="button" data-help="Downloads a network that failed again.">Retry download</button>
           </div>
         </details>
         <button id="theme" class="icon theme-toggle" type="button" aria-label="Switch theme">
@@ -48,7 +48,7 @@
                 <div class="eval-end" data-tip="tip-bar" aria-hidden="true"><b id="eval-p2">–</b><span>P2</span></div>
                 <div class="eval-main" data-tip="tip-bar">
                   <div class="eval-ticks"><b id="tick-p1" class="tick p1" data-tip="tip-p1" tabindex="0" role="img" aria-label="Player 1's own estimate" aria-describedby="tip-p1" hidden>1</b></div>
-                  <div id="eval-meter" class="eval-track" data-tip="tip-bar" tabindex="0" role="meter" aria-label="Chance that player 1 wins, by the network" aria-valuemin="0" aria-valuemax="100" aria-describedby="tip-bar">
+                  <div id="eval-meter" class="eval-track" data-tip="tip-bar" tabindex="0" role="meter" aria-label="Player 1's chance to win, by the network" aria-valuemin="0" aria-valuemax="100" aria-describedby="tip-bar">
                     <span id="eval-fill" class="eval-fill"></span>
                     <span class="eval-even"></span>
                   </div>
@@ -71,7 +71,7 @@
                 <summary data-help="Show or hide the evaluation bar and the best moves.">View</summary>
                 <div id="view-pop" class="view-pop" role="group" aria-label="View options">
                   <label class="check" data-help="The network's chance for each side to win, in the bar beside the board."><input id="show-eval" type="checkbox" checked /> Evaluation bar</label>
-                  <label class="check" data-help="The network's top moves for the position shown, under the move list."><input id="analysis-toggle" type="checkbox" /> Best moves, under the move list</label>
+                  <label class="check" data-help="The network's top three moves for the position shown, under the move list."><input id="analysis-toggle" type="checkbox" /> Best moves</label>
                 </div>
               </details>
               <label class="inline" data-help="Board size for the next game. Press New game to start it.">Board
@@ -84,7 +84,7 @@
                 </select>
               </label>
               <button id="new" type="button" data-help="Starts a new game on the chosen board, with the same players.">New game</button>
-              <button id="copy" type="button" data-help="Copies a link holding this board, the moves so far and both players. Opening it resumes from this position.">Copy game link</button>
+              <button id="copy" type="button" data-help="Copies a link to this position, with both players. Opening it resumes the game from here.">Copy game link</button>
             </div>
             <div class="play-row">
               <button id="toggle" class="primary run" type="button" data-help="Starts two bots playing against each other, or pauses them.">Start</button>
@@ -147,17 +147,15 @@
           </section>
 
           <section class="card review" aria-labelledby="moves-title">
-            <div class="review-head">
-              <h2 id="moves-title">Moves &amp; analysis</h2>
-            </div>
+            <h2 id="moves-title">Moves</h2>
             <div class="review-nav">
               <div class="row" role="group" aria-label="Step through the game">
-                <button id="step-first" class="icon" type="button" aria-label="First position" title="First position (Home)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3v10M13 3L6 8l7 5z"/></svg></button>
-                <button id="step-prev" class="icon" type="button" aria-label="Previous position" title="Previous position (Left arrow)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3L5 8l7 5z"/></svg></button>
-                <button id="step-next" class="icon" type="button" aria-label="Next position" title="Next position (Right arrow)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l7 5-7 5z"/></svg></button>
-                <button id="step-last" class="icon" type="button" aria-label="Latest position" title="Latest position (End)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3v10M3 3l7 5-7 5z"/></svg></button>
+                <button id="step-first" class="icon" type="button" aria-label="First position" data-help="First position (Home)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3v10M13 3L6 8l7 5z"/></svg></button>
+                <button id="step-prev" class="icon" type="button" aria-label="Previous position" data-help="Previous position (Left arrow)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3L5 8l7 5z"/></svg></button>
+                <button id="step-next" class="icon" type="button" aria-label="Next position" data-help="Next position (Right arrow)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l7 5-7 5z"/></svg></button>
+                <button id="step-last" class="icon" type="button" aria-label="Latest position" data-help="Latest position (End)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3v10M3 3l7 5-7 5z"/></svg></button>
               </div>
-              <button id="step-live" type="button" class="quiet">Back to live</button>
+              <button id="step-live" type="button" class="quiet" data-help="Goes back to the game's latest position, where it is played.">Back to live</button>
             </div>
             <p id="viewing" class="viewing"></p>
             <div class="moves-box">
@@ -165,7 +163,7 @@
               <p id="moves-empty" class="hint moves-empty">No moves yet.</p>
             </div>
             <div id="analysis-box" class="analysis-box" hidden>
-              <h3>Best moves <span class="hint">share of the network's 32 searches</span></h3>
+              <h3 data-help="The network's share of a 32-position search for each move: the more, the better it rates the move.">Best moves</h3>
               <ol id="analysis-lines" class="lines" aria-label="Best moves"></ol>
               <p id="analysis-note" class="hint"></p>
             </div>
@@ -187,7 +185,7 @@
       <div class="more">
         <section id="games" class="card games" aria-labelledby="games-title">
           <h2 id="games-title">Games</h2>
-          <p class="hint">Score = wins + half the draws, per board size. Under about 20 games, differences are noise. Games with the same player on both sides, or with a seat changed part-way, are listed but not counted. The last 200 games are kept.</p>
+          <p class="hint" data-help="Per board size. Under about 20 games, differences are noise. Games with the same player on both sides, or with a seat changed part-way, are listed but not counted. The last 200 games are kept.">Score = wins + ½ draws.</p>
           <!-- A fixed height whatever the number of games: the tally and the rows scroll inside it, so nothing around the card moves as games finish. -->
           <div class="games-body">
             <p id="games-empty" class="hint">No games finished yet.</p>
@@ -200,7 +198,7 @@
                 </thead>
               <tbody id="games-rows" role="rowgroup"></tbody>
             </table>
-            <button id="games-more" class="quiet games-more" type="button" aria-controls="games-rows" aria-expanded="false" hidden></button>
+            <button id="games-more" class="quiet games-more" type="button" aria-controls="games-rows" aria-expanded="false"></button>
           </div>
           <div id="games-ask" class="games-ask off" role="group" aria-label="Replace the current game?">
             <span id="games-ask-text"></span>
@@ -208,7 +206,6 @@
             <button id="games-no" type="button">Cancel</button>
           </div>
           <div class="row games-foot">
-            <span class="hint">Open replaces the game on the board; if one is being played you are asked first.</span>
             <button id="games-clear" class="quiet" type="button">Clear history</button>
           </div>
         </section>

@@ -194,14 +194,14 @@ describe("Analysis", () => {
     expect(analysis.takeAnnouncement()).toBeNull();
     network.answer(0.2, ["b3h", "c3"], [10, 22]);
     await settle();
-    expect(analysis.takeAnnouncement()).toBe("After move 2 of 2 (c4): Player 1 60%, player 2 40%. Best moves: c3, b3h.");
+    expect(analysis.takeAnnouncement()).toBe("After move 2 of 2 (c4): Player 1 60%, Player 2 40%. Best moves: c3, b3h.");
     expect(analysis.takeAnnouncement()).toBeNull();
     analysis.goTo(0);
     expect(analysis.where).toBe("the start");
     expect(analysis.takeAnnouncement()).toBeNull();
     network.answer(0, ["c2"], [1]);
     await settle();
-    expect(analysis.takeAnnouncement()).toBe("After the start: Player 1 50%, player 2 50%. Best moves: c2.");
+    expect(analysis.takeAnnouncement()).toBe("After the start: Player 1 50%, Player 2 50%. Best moves: c2.");
     analysis.goTo(2);
     expect(analysis.takeAnnouncement()).toMatch(/^After move 2 of 2/);
     expect(analysis.takeAnnouncement()).toBeNull();

@@ -209,13 +209,13 @@ export class GameController {
 
   /** Starts a game; a bot that moves first starts at once if a person plays. Throws for a size the site does not offer. */
   newGame(size: number, players: Players): void {
-    if (!isOfferedSize(size)) throw new RangeError(`The site has no ${size}x${size} board`);
+    if (!isOfferedSize(size)) throw new RangeError(`The site has no ${size} × ${size} board`);
     this.reset(new Game(size), players);
   }
 
   /** Continues a game made elsewhere (a link). Throws for a size the site does not offer. */
   load(game: Game, players: Players): void {
-    if (!isOfferedSize(game.size)) throw new RangeError(`The site has no ${game.size}x${game.size} board`);
+    if (!isOfferedSize(game.size)) throw new RangeError(`The site has no ${game.size} × ${game.size} board`);
     this.reset(game, players);
   }
 

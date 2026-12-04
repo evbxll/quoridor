@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { parseCard } from "../../src/model/card";
-import { ANSWER_KEY_ASIDE, hasPathPlanes, networkLead } from "../../src/ui/view/about";
+import { ANSWER_KEY_ASIDE, CARD_FAILED, hasPathPlanes, networkLead } from "../../src/ui/view/about";
 import { cardJson, fcCardJson } from "../helpers/cards";
 
 const conv = parseCard(cardJson("conv", { sizes: [5, 7, 9, 11, 13] }));
 const fc = parseCard(fcCardJson("fc"));
 
 describe("a network's tab in About the bots", () => {
-  it("says what sets the network apart: its last layers, its inputs and the boards it plays", () => {
+  it("says in plain sentences how the network is built and what it is given", () => {
     expect(networkLead(conv)).toBe(
-      "Convolutional all the way to its outputs, so the same weights play every board size. It is handed the shortest paths as inputs. Trained on 9 × 9; also plays 5 × 5, 7 × 7, 11 × 11 and 13 × 13.",
+      "Scores every wall with one small filter slid across the board, so the same network plays every board size. It is given each player's shortest path as input.",
     );
     expect(networkLead(fc)).toBe(
-      "Its last layers are fully connected and sized for one board, so it plays only the board it learned on. It sees only the walls and the pawns, and works out the paths itself. Trained on 9 × 9.",
+      "The classic AlphaZero design: a dense layer with separate weights for every move. It plays 9 × 9 only and sees only the board, with no path inputs.",
     );
   });
 
@@ -24,7 +24,7 @@ describe("a network's tab in About the bots", () => {
 
   it("passes the public text audit, and names no rating", async () => {
     const { forbiddenIn } = await import("../../scripts/verify-dist.mjs");
-    for (const text of [networkLead(conv), networkLead(fc), ANSWER_KEY_ASIDE]) {
+    for (const text of [networkLead(conv), networkLead(fc), ANSWER_KEY_ASIDE, CARD_FAILED]) {
       expect(forbiddenIn(text)).toEqual([]);
       expect(text).not.toMatch(/elo/i);
     }

@@ -14,7 +14,7 @@ function setTip(id: string, text: string): void {
   if (tip.textContent !== text) tip.textContent = text;
 }
 
-const METER_LABEL = "Chance that player 1 wins, by the network";
+const METER_LABEL = "Player 1's chance to win, by the network";
 
 /** A meter needs a value; with none (no network at this size, or not ready) the bar is described as a picture, with the reason in its label. */
 function describeMeter(meter: HTMLElement, percent: number | null, text: string): void {

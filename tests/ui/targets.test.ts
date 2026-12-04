@@ -57,7 +57,7 @@ describe("describeTarget", () => {
   it("names the cell or wall and says whether it is legal", () => {
     expect(describeTarget(start, { kind: "move", row: 3, col: 2 })).toBe("c2, legal pawn move");
     expect(describeTarget(start, { kind: "move", row: 0, col: 0 })).toBe("a5, not a legal pawn move");
-    expect(describeTarget(start, { kind: "move", row: 4, col: 2 })).toBe("c1, player 1's pawn");
+    expect(describeTarget(start, { kind: "move", row: 4, col: 2 })).toBe("c1, Player 1's pawn");
     expect(describeTarget(start, { kind: "wall", row: 1, col: 1, orientation: HORIZONTAL })).toBe("Wall b3h, horizontal, legal");
   });
 });

@@ -6,7 +6,7 @@ import type { GameController, SearchPort } from "./controller";
 import { shareLabel, toPercent } from "./evalBar";
 import { botOf } from "./bots";
 
-/** Analysis searches with the network at the Strong budget. */
+/** Analysis searches with the network at the Fast budget (32 positions). */
 export const ANALYSIS_SIMULATIONS = botOf("fast").simulations;
 
 /** How many of the most visited moves are listed. */

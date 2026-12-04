@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type ModelCard, parseCard } from "../../src/model/card";
 import { botLabel, botOf, modelName, sameBot, setModelLabel, withModel } from "../../src/ui/bots";
-import { disabledReason, MAIN_MODEL, networkChoices, playsText } from "../../src/ui/modelInfo";
+import { disabledReason, MAIN_MODEL, networkChoices } from "../../src/ui/modelInfo";
 import { cardJson, fcCardJson } from "../helpers/cards";
 
 const conv = (id: string): ModelCard => parseCard(cardJson(id));
@@ -62,19 +62,5 @@ describe("a bot's model in its identity", () => {
 
   it("gives a heuristic bot no model", () => {
     expect(withModel(botOf("normal"), "test-older")).toEqual(botOf("normal"));
-  });
-});
-
-describe("where a model plays", () => {
-  it("says the trained size and the other sizes the card lists, in order", () => {
-    expect(playsText(parseCard(cardJson("m", { sizes: [13, 5, 9, 7, 11] })))).toBe("Trained on 9 × 9; also plays 5 × 5, 7 × 7, 11 × 11 and 13 × 13.");
-    expect(playsText(parseCard(cardJson("m", { sizes: [9, 11] })))).toBe("Trained on 9 × 9; also plays 11 × 11.");
-    expect(playsText(parseCard(cardJson("m", { sizes: [9] })))).toBe("Trained on 9 × 9.");
-    expect(playsText(fc)).toBe("Trained on 9 × 9.");
-  });
-
-  it("passes the public text audit", async () => {
-    const { forbiddenIn } = await import("../../scripts/verify-dist.mjs");
-    expect(forbiddenIn(playsText(parseCard(cardJson("m", { sizes: [5, 7, 9, 11, 13] }))))).toEqual([]);
   });
 });
